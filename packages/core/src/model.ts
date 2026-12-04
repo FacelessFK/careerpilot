@@ -139,8 +139,16 @@ export interface ProjectFolder extends Timestamps {
   path: string;
   /** Canonical real path at registration time, used to detect moved or replaced folders. */
   realPath: string;
-  /** Scanning is not available in v0.1; the registry only records consent to a future scan. */
+  /** Time of the last completed scan, or null. Each scan needs the user's explicit consent. */
   lastScannedAt: string | null;
+  /**
+   * What an AI host may read about this project through MCP. Permission to scan locally is not
+   * permission to share with an AI provider, so the default is `none`.
+   */
+  aiSharing: AiSharingLevel;
 }
+
+export const AI_SHARING_LEVELS = ['none', 'summary', 'excerpts'] as const;
+export type AiSharingLevel = (typeof AI_SHARING_LEVELS)[number];
 
 export const PROFILE_SINGLETON_ID = 'profile';

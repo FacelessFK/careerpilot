@@ -2,6 +2,7 @@ import { comparePartialDates } from './dates.js';
 import { CareerPilotError } from './errors.js';
 import { directionOf, normalizeText, type Locale, type TextDirection } from './i18n.js';
 import { withTranslationStates, type TextWithState } from './localization.js';
+import { AI_SHARING_LEVELS, type AiSharingLevel } from './model.js';
 import type {
   Achievement,
   Education,
@@ -600,11 +601,50 @@ export class ProfileService {
         path: resolved.path,
         realPath: resolved.realPath,
         lastScannedAt: null,
+        aiSharing: 'none',
         createdAt: now,
         updatedAt: now,
       };
       this.store.projectFolders.insert(item);
       return item;
+    });
+  }
+
+  /** Finds a registered project by id, unique id prefix (4+ characters) or name. */
+  findProjectFolder(idOrName: string): ProjectFolder {
+    const all = this.store.projectFolders.list();
+    const exact =
+      all.find((p) => p.id === idOrName) ??
+      all.find((p) => p.name.toLowerCase() === idOrName.toLowerCase());
+    if (exact) return exact;
+    const prefixed = idOrName.length >= 4 ? all.filter((p) => p.id.startsWith(idOrName)) : [];
+    if (prefixed.length === 1 && prefixed[0]) return prefixed[0];
+    throw new CareerPilotError('NOT_FOUND', `No registered project "${idOrName}"`);
+  }
+
+  /** Sets what AI hosts may read about a project through MCP. Only the CLI calls this. */
+  setProjectSharing(idOrName: string, level: AiSharingLevel): ProjectFolder {
+    if (!AI_SHARING_LEVELS.includes(level)) {
+      throw new CareerPilotError(
+        'VALIDATION',
+        `Sharing level must be one of ${AI_SHARING_LEVELS.join(', ')}`,
+      );
+    }
+    return this.store.transaction(() => {
+      const item = this.findProjectFolder(idOrName);
+      const next: ProjectFolder = { ...item, aiSharing: level, updatedAt: this.clock.now() };
+      this.store.projectFolders.update(next);
+      return next;
+    });
+  }
+
+  /** Records a completed scan. */
+  markProjectScanned(id: string, at: string): ProjectFolder {
+    return this.store.transaction(() => {
+      const item = this.mustGet(this.store.projectFolders.get(id), 'project folder', id);
+      const next: ProjectFolder = { ...item, lastScannedAt: at, updatedAt: this.clock.now() };
+      this.store.projectFolders.update(next);
+      return next;
     });
   }
 

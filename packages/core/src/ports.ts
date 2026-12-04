@@ -11,6 +11,13 @@ import type {
   WorkEligibility,
 } from './model.js';
 import type { LocalizedEntityType } from './schemas.js';
+import type {
+  EvidenceEvent,
+  EvidenceItem,
+  EvidenceKind,
+  EvidenceOrigin,
+  EvidenceStatus,
+} from './evidence/model.js';
 
 /**
  * Ports implemented by packages/infra. The core never touches a database, filesystem or clock
@@ -74,4 +81,30 @@ export interface CareerStore {
   achievements: Collection<Achievement>;
   projectFolders: Collection<ProjectFolder>;
   texts: TextStore;
+}
+
+export interface EvidenceFilter {
+  status?: EvidenceStatus;
+  kind?: EvidenceKind;
+  origin?: EvidenceOrigin;
+  projectId?: string;
+  importId?: string;
+  skillId?: string;
+}
+
+export interface EvidenceStore {
+  /** Runs fn atomically. Nested calls join the outer transaction. */
+  transaction<T>(fn: () => T): T;
+  items: {
+    list(filter?: EvidenceFilter): EvidenceItem[];
+    get(id: string): EvidenceItem | undefined;
+    getByDedupeKey(key: string): EvidenceItem | undefined;
+    insert(item: EvidenceItem): void;
+    update(item: EvidenceItem): void;
+  };
+  /** Append-only audit trail. There is deliberately no update or delete. */
+  events: {
+    append(event: EvidenceEvent): void;
+    list(evidenceId?: string): EvidenceEvent[];
+  };
 }
