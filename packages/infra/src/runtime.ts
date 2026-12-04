@@ -1,5 +1,12 @@
 import { existsSync } from 'node:fs';
-import { CareerPilotError, ProfileService, type CareerStore } from '@careerpilot/core';
+import {
+  CareerPilotError,
+  EvidenceService,
+  ProfileService,
+  type CareerStore,
+} from '@careerpilot/core';
+import { createEvidenceStore } from './db/evidence-repository.js';
+import { ResumeImportRepository, ScanRepository } from './db/intelligence-repository.js';
 import type { SqlDriver } from './db/driver.js';
 import { driverFromEnv, openDriver } from './db/open.js';
 import { migrate, migrationStatus } from './db/migrations.js';
@@ -29,6 +36,9 @@ export interface CareerPilotContext {
   db: SqlDriver;
   store: CareerStore;
   service: ProfileService;
+  evidence: EvidenceService;
+  scans: ScanRepository;
+  imports: ResumeImportRepository;
   close(): void;
 }
 
@@ -61,7 +71,22 @@ export function openCareerPilot(options: OpenCareerPilotOptions = {}): CareerPil
     ids: uuidGenerator,
     hasher: sha256Hasher,
   });
-  return { paths, db, store, service, close: () => db.close() };
+  const evidence = new EvidenceService({
+    store: createEvidenceStore(db),
+    clock: systemClock,
+    ids: uuidGenerator,
+    hasher: sha256Hasher,
+  });
+  return {
+    paths,
+    db,
+    store,
+    service,
+    evidence,
+    scans: new ScanRepository(db),
+    imports: new ResumeImportRepository(db),
+    close: () => db.close(),
+  };
 }
 
 export { migrationStatus };

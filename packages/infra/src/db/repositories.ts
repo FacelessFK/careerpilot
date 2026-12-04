@@ -249,6 +249,7 @@ export const projectFolderMapper = new Mapper<ProjectFolder>('project_folders', 
   path: ['path', 'text'],
   realPath: ['real_path', 'text'],
   lastScannedAt: ['last_scanned_at', 'text'],
+  aiSharing: ['ai_sharing', 'text'],
   ...ts,
 });
 
