@@ -91,7 +91,9 @@ describe('doctor', () => {
     const name = process.platform === 'win32' ? 'claude.exe' : 'claude';
     writeFileSync(join(bin, name), '');
     if (process.platform !== 'win32') chmodSync(join(bin, name), 0o755);
-    expect(findOnPath('claude', { PATH: bin, PATHEXT: '.EXE' })).toBe(join(bin, name));
+    expect(findOnPath('claude', { PATH: bin, PATHEXT: '.EXE' })?.toLowerCase()).toBe(
+      join(bin, name).toLowerCase(),
+    );
     expect(findOnPath('nope', { PATH: bin, PATHEXT: '.EXE' })).toBeUndefined();
   });
 });

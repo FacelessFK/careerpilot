@@ -72,7 +72,8 @@ export function resolveProjectPath(
     refuse('a filesystem root is too broad; choose a project folder');
   }
   const realHome = safeRealpath(home);
-  if (realPath === realHome) refuse('your home folder is too broad; choose a project folder');
+  if (isInside(realPath, realHome) && isInside(realHome, realPath))
+    refuse('your home folder is too broad; choose a project folder');
   if (context.dataDir && isInside(safeRealpath(context.dataDir), realPath)) {
     refuse('it is inside the CareerPilot data directory');
   }

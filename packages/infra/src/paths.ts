@@ -65,7 +65,10 @@ export function dataPaths(root: string): DataPaths {
 
 /** True when `child` is `parent` or inside it. */
 export function isInside(parent: string, child: string): boolean {
-  const rel = relative(resolve(parent), resolve(child));
+  // Windows paths are case-insensitive.
+  const norm = (p: string) =>
+    process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p);
+  const rel = relative(norm(parent), norm(child));
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 

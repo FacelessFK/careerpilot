@@ -32,7 +32,15 @@ export function testCli(): TestCli {
       const io: CliIo = {
         out: (t) => (out += t + '\n'),
         err: (t) => (err += t + '\n'),
-        env: { CAREERPILOT_HOME: home, PATH: '', ...(state.ci ? { CI: '1' } : {}) },
+        // A fake home outside the temp folder: on Windows the temp folder lives under
+        // AppData, which the project policy rightly refuses inside a real home.
+        env: {
+          CAREERPILOT_HOME: home,
+          HOME: join(root, 'home'),
+          USERPROFILE: join(root, 'home'),
+          PATH: '',
+          ...(state.ci ? { CI: '1' } : {}),
+        },
         interactive: state.interactive,
         ask: (q) => {
           out += q;

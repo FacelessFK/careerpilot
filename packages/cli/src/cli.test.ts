@@ -312,7 +312,7 @@ describe('careerpilot CLI', () => {
     await ok('setup', '--non-interactive');
     expect(await ok('mcp', 'config')).toMatch(/"mcpServers"/);
     expect(await ok('mcp', 'install', 'claude', '--dry-run')).toMatch(
-      /^claude mcp add --env '?CAREERPILOT_HOME=.* --transport stdio --scope user careerpilot -- /,
+      /^claude mcp add --env ["']?CAREERPILOT_HOME=.* --transport stdio --scope user careerpilot -- /,
     );
     expect((await cli.run('mcp', 'install', 'cursor')).code).toBe(2);
     expect(await ok('mcp', 'instructions')).toMatch(/Never run `careerpilot review`/);

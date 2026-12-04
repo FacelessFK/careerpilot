@@ -45,7 +45,7 @@ export function findOnPath(
     for (const ext of exts) {
       const candidate = join(dir, command + ext.toLowerCase());
       const upper = join(dir, command + ext);
-      for (const c of platform === 'win32' ? [upper, candidate] : [candidate]) {
+      for (const c of platform === 'win32' ? [candidate, upper] : [candidate]) {
         try {
           accessSync(c, platform === 'win32' ? constants.F_OK : constants.X_OK);
           return c;
