@@ -1,6 +1,6 @@
 {
   "name": "@careerpilot/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "The careerpilot command line and MCP stdio server.",
   "license": "MIT",
@@ -22,8 +22,8 @@
     "node": ">=24.15.0"
   },
   "dependencies": {
-    "@careerpilot/core": "0.1.0",
-    "@careerpilot/infra": "0.1.0",
+    "@careerpilot/core": "0.2.0",
+    "@careerpilot/infra": "0.2.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "commander": "^15.1.0",
     "zod": "^4.6.7"

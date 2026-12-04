@@ -21,7 +21,14 @@ npm workspaces:
 - `packages/infra`: Node adapters. SQLite driver and repositories, migrations, backup/export/restore/delete, safe scanner, job source connectors, document import/export, OS scheduler installers, notifications, host setup helpers.
 - `packages/cli`: the `careerpilot` binary, including `careerpilot mcp`, which starts the stdio MCP server.
 
-A lint rule enforces that `core` imports nothing from `infra` or `cli`.
+A lint rule enforces that `core` imports nothing from `infra` or `cli`, and no `node:*` module or Node global.
+
+Project intelligence (v0.2) is split the same way:
+- `core/analysis`: pure analysis of file paths and text already read (manifests, imports, configs, README, git summary) into findings with basis and confidence, and the evidence proposals made from them.
+- `core/evidence`: the evidence bank service (propose, edit, approve, reject, reopen, apply) and its rules; `core/resume`: parsing extracted resume text into proposals.
+- `infra/scan`: the only code that touches project folders: preview (directory listings and ignore files), the guarded file reader, the jailed git reader, and excerpt verification for host proposals.
+- `infra/documents`: resume file extraction (text, DOCX, PDF) with size and archive limits.
+- `cli`: consent prompts, `careerpilot review` with its terminal checks, and the MCP tools with sharing levels.
 
 ```text
 User
@@ -82,9 +89,10 @@ MCP rules:
 Approvals are granted only by the user, outside autonomous AI execution:
 - MCP tools can create items only in proposed or pending states.
 - Approval happens in `careerpilot review`, which requires an interactive terminal and a per-item typed confirmation, and shows exact content, destination and attachments.
-- Each approval stores the approved content hash; any later edit returns the item to draft.
+- Each approval stores the approved content hash; any later edit returns the item to `proposed`.
+- Every decision is written to an append-only audit table (`evidence_events`); the database refuses updates or deletes there, and only the `user_cli` actor may record approvals, rejections, edits, reopens and applies.
 - Approval is a user-operated step outside the AI agent's tool workflow. No MCP tool approves, submits, sends or applies (enforced by a test), and agents are never given an approval tool.
-- `careerpilot review` also refuses inside detected AI host shells, asks for a typed code per item, and logs every approval; approvals appear in the daily report.
+- `careerpilot review` also refuses inside detected AI host shells, asks for a typed code per item, and logs every approval in `careerpilot review --history` (the daily report will list them once it exists).
 - CareerPilot never sends or submits anything itself, so approval only unlocks export.
 - Limitation: local software cannot guarantee protection against a sufficiently privileged process running as the same user, such as an agent with unrestricted shell access. Full rules: `SECURITY_AND_PRIVACY.md`, "Approval security boundary".
 
@@ -116,7 +124,8 @@ The scheduler is independent of AI providers.
 ## 10. Security boundaries
 
 - Local-only by default; no telemetry or synchronization.
-- Explicit project allowlist; read-only scanner; secret exclusions; hardened git metadata reads (no hooks, no fsmonitor, no network).
+- Explicit project allowlist; preview, then typed consent per scan; read-only scanner that only reads previewed files; secret exclusions; no symlinks followed; hardened git metadata reads with isomorphic-git (the git binary is never run, so no hooks, fsmonitor, filters, credential helpers or network).
+- Scan permission is separate from AI sharing: per-project sharing level, `none` by default.
 - Minimal work-eligibility data; never passport numbers, national IDs or immigration documents.
 - No automatic application submission or outbound messages.
 - External content treated as untrusted.

@@ -1,4 +1,4 @@
-# CLI reference (v0.1)
+# CLI reference (v0.2)
 
 Run commands as `careerpilot <command>` after `npm link --workspace @careerpilot/cli`, or as `npm run careerpilot -- <command>` from the checkout. Every command accepts `--help`. Commands that print data accept `--json` for machine-readable output.
 
@@ -11,7 +11,7 @@ Dates are `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; give only the precision you actuall
 | Command | What it does |
 |---|---|
 | `setup [--non-interactive] [--name] [--email] [--country] [--locale] [--install-claude]` | Creates the data directory and database (or migrates an existing one), optionally starts your profile, shows privacy notes and the Claude Code command, then runs the health check. Non-interactive automatically when not in a terminal or when `CI` is set. |
-| `doctor [--json]` | Read-only checks: Node.js version, SQLite driver, data directory location and permissions, database integrity and foreign keys, schema version, profile, missing project folders, MCP entry script, Claude Code on PATH, disk encryption reminder. Exits non-zero when a check fails. |
+| `doctor [--json]` | Read-only checks: Node.js version, SQLite driver, data directory location and permissions, database integrity and foreign keys, schema version, profile, missing project folders, MCP entry script, Claude Code and Codex on PATH, disk encryption reminder. Exits non-zero when a check fails. |
 | `status [--json]` | Data directory, driver, schema version and record counts. |
 
 ## Profile
@@ -58,9 +58,37 @@ How staleness works: when you change the text in one language, the other languag
 
 | Command | What it does |
 |---|---|
-| `projects add <path> [--name] [--description] [--locale]` | Registers a folder for future analysis. This records consent only; v0.1 reads nothing. Refused: missing paths, files, filesystem roots, your home folder, the CareerPilot data directory, and credential or profile folders such as `.ssh`, `.aws`, `.config`, `Library`, `AppData`. Symlinks are resolved and the policy applies to the real target. |
-| `projects list` | |
-| `projects remove <name or id>` | Unregisters a folder. The folder itself is never touched. |
+| `projects add <path> [--name] [--description] [--locale]` | Registers a folder. This records the folder only; nothing is read until you scan it. Refused: missing paths, files, filesystem roots, your home folder, the CareerPilot data directory, and credential or profile folders such as `.ssh`, `.aws`, `.config`, `Library`, `AppData`. Symlinks are resolved and the policy applies to the real target. |
+| `projects list [--json]` | Registered folders with their AI sharing level and last scan. |
+| `projects preview <project> [--all] [limit options] [--json]` | Shows what a scan would read and what is excluded, with reasons. Reads directory listings and ignore files only. |
+| `projects scan <project> [--author-email <e>...] [--no-git] [--confirm "scan <project>"] [limit options] [--json]` | Shows the preview, asks you to type `scan <project>`, then reads the previewed files read-only, analyses them and adds proposed evidence. Nothing is approved. `--confirm` gives the same consent in scripts. `--author-email` (default: your profile email) is used to count your own commits. |
+| `projects report <project> [--files] [--json]` | The latest scan: findings with basis and confidence, languages, dependencies, git statistics, technologies only mentioned in docs, and (with `--files`) every included, excluded and skipped path with its reason. |
+| `projects share <project> none\|summary\|excerpts` | Chooses what AI hosts may read about this project through MCP. Default `none`. See [AI_HOSTS_AND_MCP.md](AI_HOSTS_AND_MCP.md). |
+| `projects remove <name or id>` | Unregisters a folder. The folder itself is never touched; its evidence and scan history are kept. |
+
+Limit options for `preview` and `scan`: `--max-files` (default 5000, max 20000), `--max-depth` (12, max 25), `--max-file-kb` (512, max 2048), `--max-total-mb` (32, max 128). Add a `.careerpilotignore` file (same syntax as `.gitignore`) to a project to exclude more paths.
+
+## Evidence and review
+
+Evidence items are things CareerPilot (or your AI host) found that might go on a resume. Each has a basis (`observed`: seen directly in a file; `inferred`: a reasonable conclusion from what was seen; `unsupported`: a statement without verifiable evidence), a confidence (`high`, `medium`, `low`), a status (`proposed`, `approved`, `rejected`) and a source (project file and line, git metadata, resume line, or AI host statement) with a short excerpt.
+
+| Command | What it does |
+|---|---|
+| `review [--project <p>] [--kind <k>]` | Goes through proposed items one by one: `[a]pprove`, `[e]dit`, `[r]eject`, `[s]kip`, `[q]uit`. Approving needs the 4-character code shown on screen; unsupported items also need your own note. Approving a profile update (from a resume) applies it to your profile; approving a skill offers to add it to your skills. Only runs in an interactive terminal and refuses to run inside an AI host's shell. |
+| `review --history [--limit n]` | The audit trail: every proposal, edit, approval, rejection and reopen with time, actor and content hash. |
+| `evidence list [--status] [--kind] [--project] [--json]` | Read-only listing. |
+| `evidence show <id> [--json]` | One item with its source and full history. |
+| `evidence skills [--json]` | Skills with their evidence strength: `verified` (at least one approved, directly observed, high-confidence item), `supported` (approved evidence, but only inferences or weaker observations), `claimed` (nothing approved yet). |
+| `evidence reopen <id>` | Returns an approved or rejected item to the review queue. |
+
+A rescan never changes items you approved, rejected or edited.
+
+## Resume import
+
+| Command | What it does |
+|---|---|
+| `resume import <file> [--json]` | Imports `.md`, `.markdown`, `.txt`, `.docx` or a text-based `.pdf` (max 10 MB), in English or Persian. Contact details, experience, education, skills and languages become proposed evidence and proposed profile updates with the line they came from. Scanned PDFs are reported as unreadable; Persian PDFs are marked partial (use DOCX or Markdown for Persian). Jalali dates are kept as text for you to enter in review. |
+| `resume list [--json]` / `resume show <id>` | Imported files / the extracted text with line numbers. |
 
 ## Data lifecycle
 
@@ -78,9 +106,10 @@ See [DATA.md](DATA.md).
 | Command | What it does |
 |---|---|
 | `mcp` | Starts the MCP stdio server. AI hosts run this; you normally don't. stdout carries only MCP messages; logs go to stderr. |
-| `mcp config [--json]` | Prints the `claude mcp add` command and a `.mcp.json` entry. |
+| `mcp config [--json\|--toml]` | Prints the `claude mcp add` and `codex mcp add` commands, a `.mcp.json` entry (`--json` prints only that) and a Codex `config.toml` entry (`--toml` prints only that). |
 | `mcp install claude [--scope user\|local\|project] [--dry-run]` | Runs `claude mcp add` for you (without a shell). On Windows, if `claude` is a `.cmd` shim, it prints the command for you to run instead. |
-| `mcp instructions [--json]` | Prints agent rules for `CLAUDE.md`/`AGENTS.md` and suggested Claude Code deny rules. |
+| `mcp install codex [--dry-run]` | Runs `codex mcp add careerpilot ...` for you (without a shell), which writes `~/.codex/config.toml`. Same Windows rule as above. |
+| `mcp instructions [--json\|--codex-rules]` | Prints agent rules for `CLAUDE.md`/`AGENTS.md` and suggested Claude Code deny rules; `--codex-rules` prints Codex rules for `~/.codex/rules/careerpilot.rules`. |
 
 ## Environment variables
 

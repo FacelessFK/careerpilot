@@ -1,6 +1,6 @@
 {
   "name": "@careerpilot/infra",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "CareerPilot Node adapters: SQLite drivers, migrations, repositories, data lifecycle.",
   "license": "MIT",
@@ -20,7 +20,7 @@
     "node": ">=24.15.0"
   },
   "dependencies": {
-    "@careerpilot/core": "0.1.0",
+    "@careerpilot/core": "0.2.0",
     "fflate": "^0.8.3",
     "ignore": "^7.0.17",
     "isomorphic-git": "^1.45.1",

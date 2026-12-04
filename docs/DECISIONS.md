@@ -77,3 +77,22 @@ Choices made while building v0.1 within the approved plan. Flag any you want cha
 | Data directory | `%APPDATA%\CareerPilot`, `~/Library/Application Support/CareerPilot`, `$XDG_DATA_HOME/careerpilot`; mode 700/600 on macOS/Linux | OS conventions; private by default. |
 | Export format | Zip with `manifest.json` (checksums, versions) and `data.json`; built with `fflate` (pure JavaScript, no native code) | Readable without CareerPilot; restorable across schema versions. |
 | Tooling | Vitest for tests; TypeScript 6.0.x | typescript-eslint does not yet support TypeScript 7. |
+
+## Phase 2 implementation decisions (2026-12-04)
+
+Choices made while building v0.2 within the approved plan. Flag any you want changed.
+
+| Area | Decision | Why |
+|---|---|---|
+| Who scans | Scanning is CLI only (`careerpilot projects scan`). There is no MCP scan or file-read tool. | Consent must come from the user in their own terminal, and an AI host should not be able to read a repository through CareerPilot. |
+| Consent | Typed phrase `scan <project>` per scan (or `--confirm` with the same phrase for scripts), bound to the hash of the preview shown | Every scan is an explicit act; files that appear after the preview are not read. |
+| AI sharing | Per project: `none` (default), `summary`, `excerpts`. Every MCP result with user data carries a `disclosure` field. | Permission to scan locally is not permission to send content to an AI provider. |
+| Git | Read `.git` with isomorphic-git through a read-only, jailed file layer; never run the `git` binary | Running git on an untrusted repository can execute hooks, fsmonitor, filters and credential helpers from its config. |
+| Evidence basis | `observed` needs a manifest entry corroborated by code (imports or usage) or a direct file fact; a manifest entry alone is `inferred`; technologies only named in docs are listed but never proposed | "Do not infer a technology from an unrelated file." |
+| Host proposals | `propose_evidence` can only add `proposed` items. A host-cited excerpt that CareerPilot finds in the file is stored as `inferred` (confidence at most `medium`); anything else as `unsupported`/`low`. At most 200 waiting. | An AI statement is never a fact by itself, and a host must not flood the review queue. |
+| Approval | Bound to the content hash shown; needs both stdin and stdout to be a TTY, no AI host environment markers, and a typed 4-character code; `unsupported` items also need a user note | Defence in depth around the rule that only the user approves. |
+| Audit trail | `evidence_events` is append-only (SQLite triggers) and only `user_cli` may approve, reject, edit, reopen or apply (CHECK constraint) | A complete local trail that the application itself cannot rewrite. |
+| Rescans | Never change approved, rejected or user-edited items | User decisions are not overwritten by automation. |
+| Resume import | Markdown, text, DOCX (streamed unzip with entry and size caps, DOCTYPE refused) and text PDF (pdf.js, 30 pages). Low text yield is reported as unreadable; Persian PDFs are marked partial. Jalali dates are kept as text. | Never invent content; Persian PDF text order is unreliable; converting partial Jalali dates would invent precision. |
+| New dependencies | `ignore` (gitignore rules), `isomorphic-git`, `pdfjs-dist` (all pure JavaScript, no install scripts) | No native code or external programs. |
+| Codex | `careerpilot mcp install codex` runs `codex mcp add` (no shell); `mcp config --toml` prints the equivalent `config.toml` table; optional Codex rules forbid approval and destructive commands. Tested against Codex CLI 0.174.0 in CI; a live signed-in session is not tested. | Official documented setup only. |

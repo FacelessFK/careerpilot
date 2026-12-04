@@ -25,6 +25,17 @@ On macOS and Linux the directory is created with mode 700 and the database with 
 
 CareerPilot does not encrypt the database. Use OS disk encryption: BitLocker (Windows), FileVault (macOS) or LUKS (Linux).
 
+## What the database holds from v0.2
+
+- **Scans** (`project_scans`): for each scan, the consent (method, time, preview hash), the limits, counts, and the report: paths of included and excluded files with reasons, and the analysis summary. File contents are not stored, except the short excerpts below.
+- **Evidence** (`evidence_items`): each proposed, approved or rejected item with its source (project, file path, line), an excerpt of at most 300 characters, basis, confidence and the hash of what you approved.
+- **Audit trail** (`evidence_events`): every proposal, edit, approval, rejection, reopen and profile apply. It is append-only: the database refuses changes or deletions there.
+- **Resume imports** (`resume_imports`): the file name, size, SHA-256 hash and the extracted text (so every proposal can point to its line). The original file is not copied.
+
+Secrets are never stored: files that look like credentials are skipped before reading, and files whose contents look like a secret are skipped without storing any part of them. Git remote URLs are stored without user names, passwords or tokens.
+
+All of this is personal data and is included in exports. Unregistering a project keeps its scans and evidence; `careerpilot delete` removes everything.
+
 ## Backup
 
 ```sh

@@ -1,6 +1,6 @@
 # Roadmap and acceptance criteria
 
-Revised 2026-12-04 after the plan review. A checkbox is ticked only when the item works, is tested and is documented. Phase 1 (v0.1) is complete and was accepted by the owner on 2026-12-04. Phase 2 (v0.2) is in progress; nothing in Phases 3 to 7 is implemented yet.
+Revised 2026-12-04 after the plan review. A checkbox is ticked only when the item works, is tested and is documented. Phase 1 (v0.1) is complete and was accepted by the owner on 2026-12-04. Phase 2 (v0.2) is implemented on branch `claude/phase-2-project-intelligence` and awaits review and its first CI run; nothing in Phases 3 to 7 is implemented yet.
 
 ## Releases
 
@@ -48,13 +48,15 @@ The first public release (v0.4) must include:
 **Exit:** a new user can install, initialize, connect Claude Code and maintain a local profile.
 
 ## Phase 2 — project intelligence → v0.2
-- [ ] Safe scan preview and explicit consent.
-- [ ] Read-only project scanner, secret exclusions, size/depth/byte limits, symlink jail.
-- [ ] Hardened read-only git metadata and project summaries.
-- [ ] Resume import (Markdown, DOCX, PDF text; English and Persian) into proposed evidence.
-- [ ] Evidence bank and skill confidence.
-- [ ] User approval/edit workflow in the interactive CLI only.
-- [ ] Codex integration.
+- [x] Safe scan preview and explicit consent. *`projects preview` reads directory listings and ignore files only; `projects scan` needs the typed phrase `scan <project>` per scan, bound to the preview hash.*
+- [x] Read-only project scanner, secret exclusions, size/depth/byte limits, symlink jail. *Symlinks are never followed; every file is re-checked at read time; `.gitignore` and `.careerpilotignore` honoured; reports list every exclusion with its reason.*
+- [x] Hardened read-only git metadata and project summaries. *isomorphic-git through a read-only jailed file layer; the git binary is never run. Languages, frameworks, dependencies, architecture, databases/infrastructure, testing, deployment and functionality, each with observed/inferred basis.*
+- [x] Resume import (Markdown, DOCX, PDF text; English and Persian) into proposed evidence. *Scanned PDFs reported as unreadable; Persian PDFs marked partial; Jalali dates kept as text.*
+- [x] Evidence bank and skill confidence. *Basis, confidence, status, source and excerpt per item; append-only audit trail; skills rated verified, supported or claimed.*
+- [x] User approval/edit workflow in the interactive CLI only. *`careerpilot review`: TTY only, refuses inside AI host shells, typed code per approval, hash-bound. No MCP tool approves.*
+- [x] Codex integration. *`careerpilot mcp install codex`, `mcp config --toml`, Codex rules; tested against Codex CLI 0.174.0 config commands. A live signed-in Codex session is not verified (see `docs/AI_HOSTS_AND_MCP.md`).*
+- [x] AI sharing per project (`none` by default) with a disclosure on every MCP result that carries user data.
+- [ ] CI green on Windows, macOS and Linux for v0.2. *Tested locally on Linux only; the branch has not been pushed, so the 15 CI jobs (including 3 new Codex jobs) have not run yet.*
 
 **Exit:** user can inspect and approve evidence extracted from selected repositories and an imported resume.
 

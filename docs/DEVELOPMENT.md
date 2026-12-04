@@ -22,7 +22,7 @@ The core defines ports (`CareerStore`, `Clock`, `IdGenerator`, `Hasher`); infra 
 | `npm run typecheck` | Type-checks sources and tests of every package (workspace imports resolve to sources through the `source` export condition, so no build is needed). |
 | `npm run lint` / `npm run format` / `npm run format:check` | ESLint (type-aware, strict) and Prettier. Markdown is excluded from Prettier to keep the spec's authored formatting. |
 | `npm test` | Vitest: unit, integration, CLI and MCP tests. |
-| `npm run smoke` | Runs the built CLI as a user would (setup, doctor, bilingual text, project registry, export, restore) in a throwaway `CAREERPILOT_HOME`, checks that the MCP server writes only JSON-RPC to stdout, then performs a real MCP stdio handshake. |
+| `npm run smoke` | Runs the built CLI as a user would (setup, doctor, bilingual text, project registry, scan preview, consented scan, evidence listing, the review guard, resume import, export, restore) in a throwaway `CAREERPILOT_HOME`, checks that the MCP server writes only JSON-RPC to stdout, then performs a real MCP stdio handshake. |
 | `npm run check` | format:check, lint, typecheck, build, test. Run before every commit. |
 
 ## Database drivers
@@ -40,7 +40,13 @@ Plain SQL files in `packages/infra/migrations/NNNN_name.sql`, numbered contiguou
 
 ## Tests that guard product rules
 
-- `packages/cli/src/mcp/server.test.ts`: every MCP tool is read-only, none is named like an approve/submit/send/delete/write action, calling every tool leaves the stored data byte-for-byte unchanged, and no tool output contains work-eligibility fields.
+- `packages/cli/src/mcp/server.test.ts`: only the documented tools exist, `propose_evidence` is the only write tool, no tool is named like an approve/submit/send/delete action, calling every read tool leaves the stored data byte-for-byte unchanged, and no tool output contains work-eligibility fields.
+- `packages/cli/src/mcp/server-evidence.test.ts`: unshared projects return nothing, sharing levels control excerpts, there is no scan/read/approve tool, host proposals stay `proposed`, unknown fields (such as a status) are rejected, and the pending-proposal cap holds.
+- `packages/cli/src/phase2.test.ts`: scans need typed consent and change nothing in the project; `review` refuses without a TTY and inside AI host shells, approves only with the typed code, and logs every decision.
+- `packages/infra/src/scan/scan.test.ts`: exclusions and their reasons, limits, symlinks, root replacement, secret rules beating `.gitignore` negation, traversal, files changed after the preview, and git repositories with malicious hooks, `core.fsmonitor`, pager, filters, textconv and credential helpers (nothing runs, nothing is written).
+- `packages/infra/src/documents/documents.test.ts`: zip bombs, too many entries, DOCTYPE, mismatched file types, invalid UTF-8, oversized files, scanned and damaged PDFs.
+- `packages/infra/src/db/evidence-repository.test.ts`: the audit table refuses UPDATE and DELETE, and the database refuses approvals by any actor other than `user_cli`.
+- `packages/infra/src/codex-host.test.ts` (only with `CAREERPILOT_TEST_CODEX` set to a Codex CLI or its `bin/codex.js`): `codex mcp add`/`get` round-trip, the printed `config.toml` entry, and the Codex rules via `codex execpolicy check`, all with a throwaway `CODEX_HOME`.
 - `packages/infra/src/db/migrations.test.ts`: no table has a column that could hold passport, national ID, visa, permit, citizenship or birth-date data.
 - `packages/core/src/sensitive.test.ts`: identity and immigration document fields and numbers are rejected.
 - `packages/infra/src/project-policy.test.ts`: roots, home, data directory, credential folders and symlinks to them cannot be registered.
@@ -51,6 +57,7 @@ Plain SQL files in `packages/infra/migrations/NNNN_name.sql`, numbered contiguou
 `.github/workflows/ci.yml` runs on every push and pull request:
 - 9 jobs: Windows, macOS and Linux × Node 24.15.0, latest 24.x, latest 26.x. Each does a clean clone, `npm install`, format check, lint, type check, build, tests, `npm run setup` (non-interactive), `careerpilot doctor` and the smoke test, with a data directory path that contains a space.
 - 3 jobs: the better-sqlite3 driver on each OS (contract tests on both drivers, and the smoke test with better-sqlite3 active).
+- 3 jobs: Codex MCP configuration on each OS, against a pinned Codex CLI (0.174.0) installed outside the repository with `--ignore-scripts`. Config commands only: no sign-in and no model calls.
 
 Actions are pinned to commit SHAs and the workflow has read-only permissions.
 

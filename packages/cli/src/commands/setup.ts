@@ -9,6 +9,7 @@ import {
   driverFromEnv,
   findOnPath,
   installClaudeCode,
+  installCodex,
   mcpLaunch,
   runDoctor,
   type DoctorCheck,
@@ -17,7 +18,7 @@ import { APP_ROOT, ENTRY_SCRIPT } from '../app-paths.js';
 import { dataDirFor, openFor } from '../context.js';
 import { json } from '../format.js';
 import type { CliIo } from '../io.js';
-import { claudeInstructions } from './mcp.js';
+import { claudeInstructions, codexInstructions } from './mcp.js';
 
 const ICON: Record<DoctorCheck['status'], string> = {
   ok: 'OK  ',
@@ -38,8 +39,10 @@ export const PRIVACY_NOTICE = [
   '  • Your data stays on this computer in the data directory above. No account, cloud database or telemetry.',
   '  • CareerPilot does not encrypt the database itself. Turn on OS disk encryption:',
   '    BitLocker (Windows), FileVault (macOS) or LUKS (Linux).',
-  '  • When you ask Claude Code (or another AI host) to read your profile, that host may send the',
+  '  • When you ask Claude Code, Codex or another AI host to read your profile, that host may send the',
   '    content to its provider under its own terms. Work-eligibility details are not shared with it.',
+  '  • Project scans stay on this computer. AI hosts see a project only after you choose a sharing',
+  '    level for it with "careerpilot projects share".',
   '  • Back up with "careerpilot export"; delete everything with "careerpilot delete".',
 ].join('\n');
 
@@ -132,6 +135,23 @@ export function registerSetupCommands(program: Command, io: CliIo): void {
           }
         } else {
           io.out(claudeInstructions(io));
+        }
+        io.out('');
+        const codex = findOnPath('codex', io.env);
+        if (
+          codex &&
+          ask &&
+          /^y(es)?$/i.test(await io.ask('Register CareerPilot with OpenAI Codex now? [y/N] '))
+        ) {
+          try {
+            await installCodex(mcpLaunch(ENTRY_SCRIPT, dataDir));
+            io.out('Registered with OpenAI Codex. Check with: codex mcp get careerpilot');
+          } catch (error) {
+            io.err(`Could not register automatically: ${(error as Error).message}`);
+            io.out(codexInstructions(io));
+          }
+        } else {
+          io.out(codexInstructions(io));
         }
         io.out(
           '\nRecommended: add the agent rules from "careerpilot mcp instructions" to your CLAUDE.md or AGENTS.md.\n',
