@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install-and-test:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ['24.15.0', '24.x', '26.x']
+    env:
+      CAREERPILOT_HOME: ${{ runner.temp }}/careerpilot home
+    steps:
+      # A clean clone, exactly as a user gets it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: npm install
+        run: npm install
+      - name: Format
+        run: npm run format:check
+      - name: Lint
+        run: npm run lint
+      - name: Type check (includes build)
+        run: npm run typecheck
+      - name: Unit and integration tests
+        run: npm test
+      - name: npm run setup (non-interactive)
+        run: npm run setup
+      - name: careerpilot doctor
+        run: node packages/cli/dist/bin.js doctor
+      - name: End-to-end smoke test with MCP stdio handshake
+        run: npm run smoke
+
+  better-sqlite3:
+    name: better-sqlite3 driver / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+      - run: npm install
+      - name: Install the optional fallback driver
+        run: npm install better-sqlite3 --no-save
+      - name: Driver contract and store tests on both drivers
+        run: npm test
+        env:
+          CAREERPILOT_TEST_BETTER_SQLITE3: '1'
+      - run: npm run build
+      - name: Smoke test with better-sqlite3 as the active driver
+        run: npm run smoke
+        env:
+          CAREERPILOT_SQLITE_DRIVER: better-sqlite3
