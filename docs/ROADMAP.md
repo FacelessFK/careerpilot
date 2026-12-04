@@ -1,6 +1,6 @@
 # Roadmap and acceptance criteria
 
-Revised 2026-12-04 after the plan review. A checkbox is ticked only when the item works, is tested and is documented. Phase 1 is implemented and awaiting the owner's review (status notes below); nothing in Phases 2 to 7 is implemented yet.
+Revised 2026-12-04 after the plan review. A checkbox is ticked only when the item works, is tested and is documented. Phase 1 (v0.1) is complete and was accepted by the owner on 2026-12-04. Phase 2 (v0.2) is in progress; nothing in Phases 3 to 7 is implemented yet.
 
 ## Releases
 
@@ -33,9 +33,9 @@ The first public release (v0.4) must include:
 
 **Exit:** documented feasibility matrix and approved technical plan.
 
-## Phase 1 — local foundation → v0.1
+## Phase 1 — local foundation → v0.1 (complete, accepted 2026-12-04)
 - [x] Repository scaffold, MIT licence, strict TypeScript, lint, format, tests.
-- [ ] GitHub Actions CI on Windows, macOS and Linux with Node 24.15.0, latest 24.x and latest 26.x. *Workflow written (`.github/workflows/ci.yml`, 9 jobs plus 3 better-sqlite3 jobs); its full sequence passed locally from a clean clone on Linux with all three Node versions. Ticked after its first green run on GitHub, which needs a push.*
+- [x] GitHub Actions CI on Windows, macOS and Linux with Node 24.15.0, latest 24.x and latest 26.x. *All 12 jobs (9 matrix jobs plus 3 better-sqlite3 jobs) passed on commit 249bf09, 2026-12-04.*
 - [x] Guided setup (`git clone`, `npm install`, `npm run setup`) and `careerpilot doctor`.
 - [x] SQLite behind an independent driver adapter, with migrations and a driver contract test suite (`node:sqlite` default, `better-sqlite3` fallback, both tested).
 - [x] Candidate profile CRUD with English and Persian text fields, including translation staleness.
@@ -43,7 +43,7 @@ The first public release (v0.4) must include:
 - [x] Project folder registry (no scan yet).
 - [x] Backup/export, restore and delete.
 - [x] MCP stdio server with plain tools; Claude Code integration. *v0.1 tools are read-only; verified with `claude mcp add` and `claude mcp get` (status Connected).*
-- [ ] Clean-clone installation docs, tested on all three operating systems. *Docs written (README, `docs/CLI.md`, `docs/DATA.md`); clean-clone install tested on Linux only so far. macOS and Windows are covered by the CI jobs once they run.*
+- [x] Clean-clone installation docs, tested on all three operating systems. *README, `docs/CLI.md` and `docs/DATA.md`; the CI jobs run a clean `npm ci`, `npm run setup`, `doctor` and an MCP handshake on Windows, macOS and Linux, all green on 249bf09.*
 
 **Exit:** a new user can install, initialize, connect Claude Code and maintain a local profile.
 
