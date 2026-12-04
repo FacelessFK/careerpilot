@@ -41,7 +41,9 @@ try {
     'en',
   );
   cli('skill', 'add', 'TypeScript', '--level', 'advanced');
-  const project = join(home, '..', `careerpilot-smoke-project-${process.pid}`);
+  // Next to the checkout, not in the temp folder: on Windows the temp folder is under
+  // AppData, which the project policy refuses (it can hold credentials).
+  const project = join(resolve('..'), `careerpilot-smoke-project-${process.pid}`);
   mkdirSync(project, { recursive: true });
   cli('projects', 'add', project, '--name', 'smoke-project');
   const exportPath = join(home, 'exports', 'smoke.zip');
