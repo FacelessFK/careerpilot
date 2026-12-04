@@ -1,0 +1,26 @@
+{
+  "name": "@careerpilot/infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CareerPilot Node adapters: SQLite drivers, migrations, repositories, data lifecycle.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "migrations"
+  ],
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "dependencies": {
+    "@careerpilot/core": "0.1.0",
+    "fflate": "^0.8.3",
+    "zod": "^4.6.7"
+  }
+}
