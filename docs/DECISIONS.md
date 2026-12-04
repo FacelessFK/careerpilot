@@ -62,3 +62,18 @@ Revised 2026-12-04 after the owner's plan review. These are decided unless marke
 | 14 | Installation | Git clone + npm install + npm run setup |
 | 15 | Encryption | OS disk encryption initially; documented clearly |
 | 16 | Node.js minimum | 24.15.0, the first 24.x release where `node:sqlite` is a release candidate |
+
+## Phase 1 implementation decisions (2026-12-04)
+
+Choices made while building v0.1 within the approved plan. Flag any you want changed.
+
+| Area | Decision | Why |
+|---|---|---|
+| MCP tools in v0.1 | Read-only only: `get_careerpilot_status`, `get_candidate_profile`, `get_job_preferences`, `list_project_folders`, `list_profile_translations` | Host-written drafts need the review workflow, which arrives in Phase 2. Registering a project folder is the user's consent to scanning, so it stays in the CLI. |
+| Translation staleness | Each write gets a revision; saving with `--translation-of <locale>` records that the text matches that locale's current text | Editing one language marks the other as out of date; saving a fresh translation brings them back in sync. |
+| Jalali dates | Shown in the Jalali calendar only for full dates; month/year precision stays Gregorian with Persian digits | A Gregorian month spans two Jalali months, so converting would invent precision. |
+| Skills | Canonical catalog with English and Persian names and aliases; unknown skills become `custom:<slug>` | Matching works on Persian job ads; nothing is rejected for being unknown. |
+| User text status | Text typed by the user in the CLI is stored as approved; text from an AI host (not exposed yet) would be stored as draft | Keeps the approval model ready for Phase 2. |
+| Data directory | `%APPDATA%\CareerPilot`, `~/Library/Application Support/CareerPilot`, `$XDG_DATA_HOME/careerpilot`; mode 700/600 on macOS/Linux | OS conventions; private by default. |
+| Export format | Zip with `manifest.json` (checksums, versions) and `data.json`; built with `fflate` (pure JavaScript, no native code) | Readable without CareerPilot; restorable across schema versions. |
+| Tooling | Vitest for tests; TypeScript 6.0.x | typescript-eslint does not yet support TypeScript 7. |

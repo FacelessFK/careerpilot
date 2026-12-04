@@ -1,0 +1,79 @@
+# Your data: location, backup, export, restore and delete
+
+## Where it lives
+
+One data directory holds exactly one candidate profile.
+
+| OS | Default |
+|---|---|
+| Windows | `%APPDATA%\CareerPilot` |
+| macOS | `~/Library/Application Support/CareerPilot` |
+| Linux | `$XDG_DATA_HOME/careerpilot`, else `~/.local/share/careerpilot` |
+
+Set `CAREERPILOT_HOME` to an absolute path to use another directory (for example a separate test profile). CareerPilot refuses a data directory inside its own source checkout, and `careerpilot doctor` warns when the directory is inside any Git working tree, so personal data is not committed by accident.
+
+```text
+<data dir>/
+  careerpilot.db     SQLite database (plus -wal/-shm files while in use)
+  documents/         generated documents (used from v0.3)
+  backups/           backups and automatic pre-restore safety copies
+  exports/           default location for export bundles
+  logs/              reserved for run logs (from v0.4)
+```
+
+On macOS and Linux the directory is created with mode 700 and the database with mode 600. On Windows the default location is inside your user profile, which is private to your account by default.
+
+CareerPilot does not encrypt the database. Use OS disk encryption: BitLocker (Windows), FileVault (macOS) or LUKS (Linux).
+
+## Backup
+
+```sh
+careerpilot backup          # writes backups/careerpilot-<timestamp>-manual.db
+careerpilot backup --list
+```
+
+Backups are consistent online copies made with SQLite's backup API, safe to take while Claude Code is connected.
+
+## Export
+
+```sh
+careerpilot export                       # <data dir>/exports/careerpilot-export-<timestamp>.zip
+careerpilot export --output ~/careerpilot.zip
+```
+
+An export is a zip containing:
+- `manifest.json`: format name and version, CareerPilot version, schema version, creation time, row counts per table, a SHA-256 checksum of `data.json` and of every document;
+- `data.json`: every row of every table, readable without CareerPilot;
+- `documents/`: your documents folder.
+
+Exports contain personal data, including work eligibility. Store them as carefully as the data directory. CareerPilot warns if you write one inside a Git repository.
+
+## Restore
+
+```sh
+careerpilot restore ~/careerpilot.zip
+careerpilot restore "<data dir>/backups/careerpilot-20261204T150000Z-manual.db"
+```
+
+Restore:
+1. shows what the file contains and asks you to type `replace my careerpilot data` (or pass `--confirm "replace my careerpilot data"` in scripts);
+2. builds the restored database in a staging folder and verifies it (checksums, integrity check, foreign keys);
+3. copies your current database to `backups/careerpilot-<timestamp>-pre-restore.db` (and, for exports, moves your current documents to `backups/documents-<timestamp>-pre-restore`);
+4. swaps the restored data in.
+
+If anything fails before step 4, your current data is untouched. Exports from older CareerPilot versions are imported at their own schema version and then migrated forward. Files from a newer CareerPilot are refused with a message to update first. Archives with unexpected tables or columns, bad checksums or unsafe file paths are refused.
+
+Close other CareerPilot commands before restoring. Claude Code can stay connected; the MCP server opens the database per request.
+
+## Delete
+
+```sh
+careerpilot delete                 # everything, including backups
+careerpilot delete --keep-backups
+```
+
+Delete lists every file and folder it will remove with sizes, then asks you to type `delete my careerpilot data` (or pass `--confirm "delete my careerpilot data"`). It only touches the CareerPilot data directory. Registered project folders are never modified or deleted. Export first if you might want the data back.
+
+## Updates
+
+`git pull`, `npm install`, `npm run setup`. Migrations are applied automatically when CareerPilot opens the database; each one runs in a transaction and is recorded with a checksum. Editing an applied migration file is detected and refused. A database written by a newer CareerPilot is refused rather than modified.

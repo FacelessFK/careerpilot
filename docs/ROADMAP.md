@@ -1,6 +1,6 @@
 # Roadmap and acceptance criteria
 
-Revised 2026-12-04 after the plan review. A checkbox is ticked only when the item works, is tested and is documented. Nothing in Phases 1 to 7 is implemented yet.
+Revised 2026-12-04 after the plan review. A checkbox is ticked only when the item works, is tested and is documented. Phase 1 is implemented and awaiting the owner's review (status notes below); nothing in Phases 2 to 7 is implemented yet.
 
 ## Releases
 
@@ -29,21 +29,21 @@ The first public release (v0.4) must include:
 - [x] Confirm which host integrations can use the user's existing account without a paid model API (local MCP over stdio in Claude Code and Codex).
 - [ ] Confirm legal/technical job-source options for target markets (a terms review per source happens before each connector is built, see Phase 4).
 - [x] Evaluate `node:sqlite` and choose a Node.js minimum (24.15.0).
-- [ ] Plan approved by the owner.
+- [x] Plan approved by the owner (revision 3, 2026-12-04).
 
 **Exit:** documented feasibility matrix and approved technical plan.
 
 ## Phase 1 — local foundation → v0.1
-- [ ] Repository scaffold, MIT licence, strict TypeScript, lint, format, tests.
-- [ ] GitHub Actions CI on Windows, macOS and Linux with Node 24.15.0, latest 24.x and latest 26.x.
-- [ ] Guided setup (`git clone`, `npm install`, `npm run setup`) and `careerpilot doctor`.
-- [ ] SQLite behind an independent driver adapter, with migrations and a driver contract test suite.
-- [ ] Candidate profile CRUD with English and Persian text fields.
-- [ ] Job preferences and minimal work-eligibility configuration (no identity or immigration documents).
-- [ ] Project folder registry (no scan yet).
-- [ ] Backup/export, restore and delete.
-- [ ] MCP stdio server with plain tools; Claude Code integration.
-- [ ] Clean-clone installation docs, tested on all three operating systems.
+- [x] Repository scaffold, MIT licence, strict TypeScript, lint, format, tests.
+- [ ] GitHub Actions CI on Windows, macOS and Linux with Node 24.15.0, latest 24.x and latest 26.x. *Workflow written (`.github/workflows/ci.yml`, 9 jobs plus 3 better-sqlite3 jobs); its full sequence passed locally from a clean clone on Linux with all three Node versions. Ticked after its first green run on GitHub, which needs a push.*
+- [x] Guided setup (`git clone`, `npm install`, `npm run setup`) and `careerpilot doctor`.
+- [x] SQLite behind an independent driver adapter, with migrations and a driver contract test suite (`node:sqlite` default, `better-sqlite3` fallback, both tested).
+- [x] Candidate profile CRUD with English and Persian text fields, including translation staleness.
+- [x] Job preferences and minimal work-eligibility configuration (no identity or immigration documents).
+- [x] Project folder registry (no scan yet).
+- [x] Backup/export, restore and delete.
+- [x] MCP stdio server with plain tools; Claude Code integration. *v0.1 tools are read-only; verified with `claude mcp add` and `claude mcp get` (status Connected).*
+- [ ] Clean-clone installation docs, tested on all three operating systems. *Docs written (README, `docs/CLI.md`, `docs/DATA.md`); clean-clone install tested on Linux only so far. macOS and Windows are covered by the CI jobs once they run.*
 
 **Exit:** a new user can install, initialize, connect Claude Code and maintain a local profile.
 

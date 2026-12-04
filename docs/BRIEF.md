@@ -1,6 +1,6 @@
 # CareerPilot — Claude Code Project Brief
 
-This repository is the **product brief and implementation specification** for CareerPilot. It intentionally contains no application source code. Give `PROMPT_FOR_CLAUDE.md` to Claude Code and ask it to build the product from these specifications.
+This is the original **product brief and implementation specification** for CareerPilot (it lived in the repository README before implementation started). The user-facing README is now `../README.md`. Paths below are relative to the repository root.
 
 ## Product vision
 
