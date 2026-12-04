@@ -8,7 +8,10 @@ export interface TestCli {
   home: string;
   root: string;
   run(...args: string[]): Promise<{ code: number; out: string; err: string }>;
-  answers: string[];
+  /** Queued answers; a function receives everything printed so far (to read a shown code). */
+  answers: (string | ((out: string) => string))[];
+  /** Extra environment variables for the next runs. */
+  env: Record<string, string>;
   interactive: boolean;
   /** Simulates running under CI (forces non-interactive setup). */
   ci: boolean;
@@ -23,6 +26,7 @@ export function testCli(): TestCli {
     home,
     root,
     answers: [],
+    env: {},
     interactive: false,
     ci: true,
     cleanup: () => rmSync(root, { recursive: true, force: true }),
@@ -40,11 +44,13 @@ export function testCli(): TestCli {
           USERPROFILE: join(root, 'home'),
           PATH: '',
           ...(state.ci ? { CI: '1' } : {}),
+          ...state.env,
         },
         interactive: state.interactive,
         ask: (q) => {
           out += q;
-          return Promise.resolve(state.answers.shift() ?? '');
+          const next = state.answers.shift() ?? '';
+          return Promise.resolve(typeof next === 'function' ? next(out) : next);
         },
       };
       const code = await runCli(args, io);

@@ -3,6 +3,7 @@ import { APP_VERSION, isCareerPilotError } from '@careerpilot/core';
 import { EXIT_CODES } from './context.js';
 import type { CliIo } from './io.js';
 import { registerDataCommands } from './commands/data.js';
+import { registerEvidenceCommands } from './commands/evidence.js';
 import { registerMcpCommands } from './commands/mcp.js';
 import { registerProfileCommands } from './commands/profile.js';
 import { registerProjectCommands } from './commands/projects.js';
@@ -23,6 +24,7 @@ export function buildProgram(io: CliIo): Command {
   registerProfileCommands(program, io);
   registerSettingsCommands(program, io);
   registerProjectCommands(program, io);
+  registerEvidenceCommands(program, io);
   registerDataCommands(program, io);
   registerMcpCommands(program, io);
   const applyExitOverride = (cmd: Command) => {

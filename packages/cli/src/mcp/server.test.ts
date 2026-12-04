@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildExport, openCareerPilot, type CareerPilotContext } from '@careerpilot/infra';
-import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
+import { createMcpServer, MCP_TOOL_NAMES, MCP_WRITE_TOOLS } from './server.js';
 
 let root: string;
 let dataDir: string;
@@ -93,21 +93,24 @@ const FORBIDDEN_WORDS = [
 ];
 
 describe('MCP server', () => {
-  it('registers only the documented read-only tools', async () => {
+  it('registers only the documented tools; only propose_evidence writes', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([...MCP_TOOL_NAMES].sort());
+    expect([...MCP_WRITE_TOOLS]).toEqual(['propose_evidence']);
     for (const tool of tools) {
       for (const word of tool.name.split('_'))
         expect(FORBIDDEN_WORDS, tool.name).not.toContain(word);
-      expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
+      const writes = (MCP_WRITE_TOOLS as readonly string[]).includes(tool.name);
+      expect(tool.annotations?.readOnlyHint, tool.name).toBe(!writes);
       expect(tool.annotations?.destructiveHint, tool.name).toBe(false);
     }
   });
 
-  it('no tool can change stored data or approval state', async () => {
+  it('no read tool can change stored data or approval state', async () => {
     const before = dataFingerprint();
     const { tools } = await client.listTools();
     for (const tool of tools) {
+      if ((MCP_WRITE_TOOLS as readonly string[]).includes(tool.name)) continue;
       for (const args of [{}, { locale: 'fa' }, { staleOnly: true }]) {
         const allowed = Object.keys(tool.inputSchema.properties ?? {});
         const filtered = Object.fromEntries(
@@ -143,7 +146,10 @@ describe('MCP server', () => {
       hasProfile: true,
       counts: { experiences: 1, skills: 1 },
       workEligibilityConfigured: true,
-      capabilities: { writeTools: false, projectScanning: false },
+      capabilities: {
+        writeTools: ['propose_evidence'],
+        projectScanning: 'cli_only_with_user_consent',
+      },
     });
     expect(JSON.stringify(result)).not.toContain('"DE"');
   });
@@ -152,7 +158,7 @@ describe('MCP server', () => {
     const prefs = await client.callTool({ name: 'get_job_preferences', arguments: {} });
     expect(prefs.structuredContent).toMatchObject({ targetRoles: ['Backend Developer'] });
     const projects = await client.callTool({ name: 'list_project_folders', arguments: {} });
-    expect(projects.structuredContent).toMatchObject({ projects: [], scanningAvailable: false });
+    expect(projects.structuredContent).toMatchObject({ projects: [] });
     const texts = await client.callTool({
       name: 'list_profile_translations',
       arguments: { staleOnly: false },

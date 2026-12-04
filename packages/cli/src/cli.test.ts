@@ -268,7 +268,7 @@ describe('careerpilot CLI', () => {
     const project = join(cli.root, 'my api');
     mkdirSync(project);
     expect(await ok('projects', 'add', project, '--description', 'Order service')).toMatch(
-      /Nothing was scanned/,
+      /Nothing was read/,
     );
     const dup = await cli.run('projects', 'add', project, '--name', 'again');
     expect(dup.code).toBe(4);
