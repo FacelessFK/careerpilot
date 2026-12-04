@@ -9,6 +9,10 @@ import {
   mcpLaunch,
   CLAUDE_DENY_RULES,
   AGENT_INSTRUCTIONS,
+  CODEX_RULES,
+  codexMcpAddArgs,
+  codexTomlSnippet,
+  tomlString,
 } from './host-setup.js';
 import { createLogger } from './logger.js';
 import { openCareerPilot } from './runtime.js';
@@ -130,6 +134,46 @@ describe('AI host setup', () => {
       '/opt/career pilot/packages/cli/dist/bin.js',
       'mcp',
     ]);
+  });
+
+  it('builds a codex mcp add command with the server name before --env and the launch after --', () => {
+    const args = codexMcpAddArgs(launch);
+    expect(args.slice(0, 3)).toEqual(['mcp', 'add', 'careerpilot']);
+    const sep = args.indexOf('--');
+    expect(args.slice(3, sep)).toEqual([
+      '--env',
+      `CAREERPILOT_HOME=${launch.env.CAREERPILOT_HOME ?? ''}`,
+    ]);
+    expect(args.slice(sep + 1)).toEqual([launch.command, ...launch.args]);
+  });
+
+  it('escapes TOML strings, including Windows paths, quotes, control characters and Persian text', () => {
+    expect(tomlString('C:\\Program Files\\node.exe')).toBe('"C:\\\\Program Files\\\\node.exe"');
+    expect(tomlString('a"b')).toBe('"a\\"b"');
+    expect(tomlString('x\ny\u0007')).toBe('"x\\u000ay\\u0007"');
+    expect(tomlString('/home/کاربر/داده')).toBe('"/home/کاربر/داده"');
+    const snippet = codexTomlSnippet({
+      command: '/usr/bin/node',
+      args: ['/opt/my "app"/bin.js', 'mcp'],
+      env: { CAREERPILOT_HOME: '/d' },
+    });
+    expect(snippet).toBe(
+      [
+        '[mcp_servers.careerpilot]',
+        'command = "/usr/bin/node"',
+        'args = ["/opt/my \\"app\\"/bin.js", "mcp"]',
+        '',
+        '[mcp_servers.careerpilot.env]',
+        'CAREERPILOT_HOME = "/d"',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('ships Codex rules that forbid approval and destructive commands', () => {
+    expect(CODEX_RULES).toContain('pattern = ["careerpilot", ["review", "delete", "restore"]]');
+    expect(CODEX_RULES).toContain('"npm", "run", "careerpilot", "--"');
+    expect(CODEX_RULES.match(/decision = "forbidden"/g)).toHaveLength(2);
   });
 
   it('produces a valid .mcp.json entry', () => {

@@ -65,6 +65,65 @@ export function mcpJsonSnippet(launch: McpLaunch): string {
   );
 }
 
+/** Arguments for `codex mcp add` (documented OpenAI Codex MCP setup; writes ~/.codex/config.toml). */
+export function codexMcpAddArgs(launch: McpLaunch): string[] {
+  const envArgs = Object.entries(launch.env).flatMap(([k, v]) => ['--env', `${k}=${v}`]);
+  return ['mcp', 'add', MCP_SERVER_NAME, ...envArgs, '--', launch.command, ...launch.args];
+}
+
+/** Encodes a TOML basic string. Escapes quotes, backslashes and every control character. */
+export function tomlString(value: string): string {
+  let out = '"';
+  for (const ch of value) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (ch === '"') out += '\\"';
+    else if (ch === '\\') out += '\\\\';
+    else if (code < 0x20 || code === 0x7f) out += `\\u${code.toString(16).padStart(4, '0')}`;
+    else out += ch;
+  }
+  return out + '"';
+}
+
+/**
+ * The `[mcp_servers.careerpilot]` table for ~/.codex/config.toml, equivalent to what
+ * `codex mcp add` writes. Tool approval stays at Codex's default ("prompt" for tools that are not
+ * marked read-only); CareerPilot never needs auto-approval.
+ */
+export function codexTomlSnippet(launch: McpLaunch): string {
+  const lines = [
+    `[mcp_servers.${MCP_SERVER_NAME}]`,
+    `command = ${tomlString(launch.command)}`,
+    `args = [${launch.args.map(tomlString).join(', ')}]`,
+    '',
+    `[mcp_servers.${MCP_SERVER_NAME}.env]`,
+    ...Object.entries(launch.env).map(([k, v]) => `${k} = ${tomlString(v)}`),
+  ];
+  return lines.join('\n') + '\n';
+}
+
+const CODEX_RULE_JUSTIFICATION =
+  'CareerPilot approvals and destructive actions are for the user only, in their own terminal.';
+
+/**
+ * Codex rules (Starlark, ~/.codex/rules/careerpilot.rules) that forbid an agent from running the
+ * approval and destructive commands. Rules are an extra guard, not the security boundary: the
+ * review command itself refuses to run without a human terminal and a typed code.
+ */
+export const CODEX_RULES = `# CareerPilot: approvals and destructive actions are for the user only.
+prefix_rule(
+    pattern = ["careerpilot", ["review", "delete", "restore"]],
+    decision = "forbidden",
+    justification = "${CODEX_RULE_JUSTIFICATION}",
+    match = [["careerpilot", "review"], ["careerpilot", "delete", "--yes"]],
+    not_match = [["careerpilot", "status"]],
+)
+prefix_rule(
+    pattern = ["npm", "run", "careerpilot", "--", ["review", "delete", "restore"]],
+    decision = "forbidden",
+    justification = "${CODEX_RULE_JUSTIFICATION}",
+)
+`;
+
 /** Quotes an argument for display in a POSIX shell or PowerShell. For display only. */
 export function displayCommand(
   command: string,
@@ -95,42 +154,42 @@ export const CLAUDE_DENY_RULES = [
 ];
 
 export interface InstallResult {
-  claudePath: string;
+  /** Absolute path of the host CLI that was run. */
+  hostPath: string;
   args: string[];
   stdout: string;
   stderr: string;
 }
 
+export type HostCli = 'claude' | 'codex';
+
+const HOST_LABEL: Record<HostCli, string> = { claude: 'Claude Code', codex: 'OpenAI Codex' };
+
 /**
- * Registers the MCP server with Claude Code by running `claude mcp add` with an argument array
- * (never through a shell). On Windows, only a real .exe is executed directly; for .cmd shims
- * the caller should print the command for the user to run.
+ * Runs a host CLI with an argument array (never through a shell). On Windows, only a real .exe is
+ * executed directly; for .cmd shims the caller should print the command for the user to run.
  */
-export function installClaudeCode(
-  launch: McpLaunch,
-  scope: ClaudeScope = 'user',
-): Promise<InstallResult> {
-  const claudePath = findOnPath('claude');
-  if (!claudePath) {
+export function runHostCli(host: HostCli, args: string[]): Promise<InstallResult> {
+  const hostPath = findOnPath(host);
+  if (!hostPath) {
     return Promise.reject(
       new CareerPilotError(
         'ENVIRONMENT',
-        'Claude Code ("claude") was not found on PATH. Install it first, or use the printed command.',
+        `${HOST_LABEL[host]} ("${host}") was not found on PATH. Install it first, or use the printed command.`,
       ),
     );
   }
-  if (process.platform === 'win32' && extname(claudePath).toLowerCase() !== '.exe') {
+  if (process.platform === 'win32' && extname(hostPath).toLowerCase() !== '.exe') {
     return Promise.reject(
       new CareerPilotError(
         'ENVIRONMENT',
-        `Found ${claudePath}, which needs a shell to run. Run the printed "claude mcp add" command yourself instead.`,
+        `Found ${hostPath}, which needs a shell to run. Run the printed "${host} mcp add" command yourself instead.`,
       ),
     );
   }
-  const args = claudeMcpAddArgs(launch, scope);
   return new Promise((resolvePromise, reject) => {
     execFile(
-      claudePath,
+      hostPath,
       args,
       { shell: false, timeout: 60_000, windowsHide: true },
       (error, stdout, stderr) => {
@@ -138,13 +197,26 @@ export function installClaudeCode(
           reject(
             new CareerPilotError(
               'ENVIRONMENT',
-              `claude mcp add failed: ${stderr || error.message}`,
+              `${host} ${args.slice(0, 2).join(' ')} failed: ${stderr || error.message}`,
             ),
           );
           return;
         }
-        resolvePromise({ claudePath, args, stdout, stderr });
+        resolvePromise({ hostPath, args, stdout, stderr });
       },
     );
   });
+}
+
+/** Registers the MCP server with Claude Code by running `claude mcp add`. */
+export function installClaudeCode(
+  launch: McpLaunch,
+  scope: ClaudeScope = 'user',
+): Promise<InstallResult> {
+  return runHostCli('claude', claudeMcpAddArgs(launch, scope));
+}
+
+/** Registers the MCP server with OpenAI Codex by running `codex mcp add`. */
+export function installCodex(launch: McpLaunch): Promise<InstallResult> {
+  return runHostCli('codex', codexMcpAddArgs(launch));
 }

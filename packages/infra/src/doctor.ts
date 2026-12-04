@@ -292,6 +292,14 @@ export function runDoctor(options: DoctorOptions): DoctorCheck[] {
     detail: claude ? `found at ${claude}` : 'not found on PATH (optional)',
     ...(claude ? {} : { fix: 'Install Claude Code, then run "careerpilot mcp install claude"' }),
   });
+  const codex = findOnPath('codex', env, platform);
+  checks.push({
+    id: 'codex',
+    title: 'OpenAI Codex CLI',
+    status: 'info',
+    detail: codex ? `found at ${codex}` : 'not found on PATH (optional)',
+    ...(codex ? {} : { fix: 'Install Codex, then run "careerpilot mcp install codex"' }),
+  });
   checks.push({
     id: 'encryption',
     title: 'Encryption at rest',

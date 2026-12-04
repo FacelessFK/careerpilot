@@ -314,7 +314,19 @@ describe('careerpilot CLI', () => {
     expect(await ok('mcp', 'install', 'claude', '--dry-run')).toMatch(
       /^claude mcp add --env ["']?CAREERPILOT_HOME=.* --transport stdio --scope user careerpilot -- /,
     );
+    expect(await ok('mcp', 'install', 'codex', '--dry-run')).toMatch(
+      /^codex mcp add careerpilot --env ["']?CAREERPILOT_HOME=.* -- /,
+    );
+    const config = await ok('mcp', 'config');
+    expect(config).toMatch(/codex mcp add careerpilot/);
+    expect(config).toMatch(/\[mcp_servers\.careerpilot\]/);
+    expect(await ok('mcp', 'config', '--toml')).toMatch(
+      /^\[mcp_servers\.careerpilot\]\ncommand = "/,
+    );
     expect((await cli.run('mcp', 'install', 'cursor')).code).toBe(2);
     expect(await ok('mcp', 'instructions')).toMatch(/Never run `careerpilot review`/);
+    expect(await ok('mcp', 'instructions', '--codex-rules')).toMatch(
+      /prefix_rule\([\s\S]*decision = "forbidden"/,
+    );
   });
 });

@@ -81,3 +81,29 @@ jobs:
         run: npm run smoke
         env:
           CAREERPILOT_SQLITE_DRIVER: better-sqlite3
+
+  codex-config:
+    # Checks the Codex MCP setup against the real OpenAI Codex CLI (config only: no sign-in, no
+    # model calls). Uses a throwaway CODEX_HOME, never a real user configuration.
+    name: Codex MCP config / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+      - run: npm install
+      - name: Install a pinned Codex CLI outside the repository (no install scripts)
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/codex" --no-save --ignore-scripts @openai/codex@0.174.0
+          echo "CAREERPILOT_TEST_CODEX=$RUNNER_TEMP/codex/node_modules/@openai/codex/bin/codex.js" >> "$GITHUB_ENV"
+      - name: Codex config and rules tests
+        run: npx vitest run packages/infra/src/codex-host.test.ts

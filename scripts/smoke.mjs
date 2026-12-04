@@ -2,7 +2,7 @@
 // runs the built CLI as a user would and performs a real MCP stdio handshake.
 // Uses a throwaway CAREERPILOT_HOME so it never touches real user data.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, existsSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -16,8 +16,12 @@ if (!existsSync(entry)) {
 const home = mkdtempSync(join(tmpdir(), 'careerpilot smoke ✓ '));
 const env = { ...process.env, CAREERPILOT_HOME: home, CI: '1' };
 
+function run(...args) {
+  return spawnSync(process.execPath, [entry, ...args], { env, encoding: 'utf8' });
+}
+
 function cli(...args) {
-  const r = spawnSync(process.execPath, [entry, ...args], { env, encoding: 'utf8' });
+  const r = run(...args);
   if (r.status !== 0) {
     console.error(`careerpilot ${args.join(' ')} failed (${r.status})\n${r.stdout}\n${r.stderr}`);
     process.exit(1);
@@ -45,7 +49,31 @@ try {
   // AppData, which the project policy refuses (it can hold credentials).
   const project = join(resolve('..'), `careerpilot-smoke-project-${process.pid}`);
   mkdirSync(project, { recursive: true });
+  mkdirSync(join(project, 'src'), { recursive: true });
+  writeFileSync(
+    join(project, 'package.json'),
+    JSON.stringify({ name: 'smoke', dependencies: { express: '^5.0.0' } }),
+  );
+  writeFileSync(join(project, 'src', 'server.ts'), "import express from 'express';\n");
+  writeFileSync(join(project, '.env'), 'SMOKE_SECRET=do-not-read-me-0123456789');
   cli('projects', 'add', project, '--name', 'smoke-project');
+
+  // Phase 2: preview, consented read-only scan, evidence proposals, review guard, resume import.
+  const preview = cli('projects', 'preview', 'smoke-project', '--all');
+  if (!/\.env {2}\[secret\]/.test(preview)) throw new Error('.env was not excluded:\n' + preview);
+  cli('projects', 'scan', 'smoke-project', '--confirm', 'scan smoke-project');
+  const report = cli('projects', 'report', 'smoke-project', '--files');
+  if (!/Express/.test(report)) throw new Error('Express not detected:\n' + report);
+  if (report.includes('do-not-read-me')) throw new Error('Secret content leaked into the report');
+  const items = JSON.parse(cli('evidence', 'list', '--json'));
+  if (items.length === 0 || items.some((i) => i.status !== 'proposed'))
+    throw new Error('Expected only proposed evidence: ' + JSON.stringify(items));
+  const review = run('review');
+  if (review.status === 0) throw new Error('review must refuse without a human terminal');
+  const resume = join(home, 'resume.md');
+  writeFileSync(resume, '# Smoke Test\n\n## Skills\nTypeScript, PostgreSQL\n');
+  cli('resume', 'import', resume);
+
   const exportPath = join(home, 'exports', 'smoke.zip');
   cli('export', '--output', exportPath);
   cli('restore', exportPath, '--confirm', 'replace my careerpilot data');
