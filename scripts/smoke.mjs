@@ -49,6 +49,30 @@ try {
   cli('restore', exportPath, '--confirm', 'replace my careerpilot data');
   rmSync(project, { recursive: true, force: true });
 
+  // stdout must carry nothing but JSON-RPC messages.
+  const init = {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'initialize',
+    params: {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'raw', version: '0' },
+    },
+  };
+  const raw = spawnSync(process.execPath, [entry, 'mcp'], {
+    env,
+    input: JSON.stringify(init) + '\n',
+    encoding: 'utf8',
+    timeout: 15000,
+  });
+  const lines = raw.stdout.split('\n').filter((l) => l.trim());
+  if (lines.length === 0) throw new Error('MCP server wrote nothing to stdout');
+  for (const line of lines) {
+    const msg = JSON.parse(line);
+    if (msg.jsonrpc !== '2.0') throw new Error('Non-protocol output on stdout: ' + line);
+  }
+
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [entry, 'mcp'],
