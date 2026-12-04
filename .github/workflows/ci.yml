@@ -38,8 +38,10 @@ jobs:
         run: npm run format:check
       - name: Lint
         run: npm run lint
-      - name: Type check (includes build)
+      - name: Type check
         run: npm run typecheck
+      - name: Build
+        run: npm run build
       - name: Unit and integration tests
         run: npm test
       - name: npm run setup (non-interactive)
@@ -67,11 +69,11 @@ jobs:
       - run: npm install
       - name: Install the optional fallback driver
         run: npm install better-sqlite3 --no-save
+      - run: npm run build
       - name: Driver contract and store tests on both drivers
         run: npm test
         env:
           CAREERPILOT_TEST_BETTER_SQLITE3: '1'
-      - run: npm run build
       - name: Smoke test with better-sqlite3 as the active driver
         run: npm run smoke
         env:

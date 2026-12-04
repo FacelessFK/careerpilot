@@ -6,7 +6,8 @@
     "incremental": false,
     "declaration": false,
     "declarationMap": false,
-    "types": ["node"]
+    "types": ["node"],
+    "customConditions": ["source"]
   },
   "include": ["src"]
 }
