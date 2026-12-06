@@ -199,9 +199,9 @@ describe('readIncludedFile', () => {
 
   it('detects common credential formats', () => {
     for (const s of [
-      'AKIAABCDEFGHIJKLMNOP',
+      'AKIA' + 'ABCDEFGHIJKLMNOP',
       'ghp_' + 'a'.repeat(36),
-      'xoxb-1234567890-abc',
+      'xoxb' + '-1234567890-abc',
       'sk-ant-' + 'a'.repeat(30),
       'postgres://admin:supersecret@db:5432/x',
       '-----BEGIN RSA PRIVATE KEY-----',
@@ -376,9 +376,13 @@ describe('verifyHostExcerpt', () => {
       limits: p.limits,
       report: out.report,
     } as unknown as ProjectScanRecord;
+    expect(
+      verifyHostExcerpt(project, scan, 'src/index.ts', "app.get('/a', h);\napp.get('/b', h);"),
+    ).toMatchObject({ verified: true, line: 3 });
+    // Short excerpts are refused, so file contents cannot be guessed piece by piece.
     expect(verifyHostExcerpt(project, scan, 'src/index.ts', "app.get('/a', h);")).toMatchObject({
-      verified: true,
-      line: 3,
+      verified: false,
+      reason: expect.stringMatching(/at least 20/),
     });
     expect(
       verifyHostExcerpt(project, scan, 'src/index.ts', 'this text is not there'),

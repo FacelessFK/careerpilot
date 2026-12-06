@@ -1000,12 +1000,14 @@ function analyzeFunctionality(
         practice(
           'func:readme',
           'functionality',
-          title ?? 'Project purpose',
+          // Name and summary carry no README text: at the "summary" sharing level, hosts must
+          // not receive file contents. The title and paragraph live only in the excerpt.
+          'Project purpose (README)',
           null,
           'inferred',
           'medium',
-          `The README describes the project${title ? ` "${title}"` : ''}. This is the project's own description, not verified behaviour.`,
-          [ev(readme.path, line, paragraph, 'README')],
+          "The README describes what the project does. This is the project's own description, not verified behaviour.",
+          [ev(readme.path, line, title ? `${title}: ${paragraph}` : paragraph, 'README')],
         ),
       );
     }

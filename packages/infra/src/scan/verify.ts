@@ -2,6 +2,9 @@ import type { ProjectFolder, SourceVerification } from '@careerpilot/core';
 import { readIncludedFile } from './read.js';
 import type { ProjectScanRecord } from './types.js';
 
+/** Shortest excerpt that is checked. */
+export const MIN_EXCERPT = 20;
+
 const norm = (s: string) => s.normalize('NFC').replace(/\s+/g, ' ').trim();
 
 /**
@@ -31,7 +34,9 @@ export function verifyHostExcerpt(
     return fail('that file was not part of the latest scan');
   }
   const needle = norm(excerpt);
-  if (needle.length < 8) return fail('the excerpt is too short to verify');
+  // A minimum length makes guessing file contents piece by piece impractical.
+  if (needle.length < MIN_EXCERPT)
+    return fail(`the excerpt must be at least ${MIN_EXCERPT} characters`);
   const r = readIncludedFile(scan.rootRealPath, clean, scan.limits.maxFileBytes);
   if (!r.ok) return fail(`the file could not be read (${r.reason})`);
   if (!norm(r.text).includes(needle)) return fail('the excerpt was not found in that file');

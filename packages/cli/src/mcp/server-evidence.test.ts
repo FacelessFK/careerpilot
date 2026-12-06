@@ -33,6 +33,10 @@ beforeEach(async () => {
     "import express from 'express';\nconst app = express();\nexport const pool = createPool({ max: 10 });\n",
   );
   writeFileSync(join(project, '.env'), 'TOKEN=supersecretvalue123');
+  writeFileSync(
+    join(project, 'README.md'),
+    '# Zebra Orders\n\nZebrafin handles purchase orders for small shops across the city.\n',
+  );
   const ctx = openCareerPilot({ dataDir, create: true });
   ctx.service.updateProfile({ fullName: 'Sara' });
   const real = realpathSync.native(project);
@@ -114,10 +118,14 @@ describe('MCP project privacy', () => {
     expect(s.data['disclosure']).toMatch(/provider/);
     const e = await call('get_skill_evidence', { status: 'proposed' });
     expect(e.text).not.toContain("import express from 'express'");
+    // README text is file content too: not at the summary level.
+    expect(s.text).toContain('Project purpose (README)');
+    expect(s.text + e.text).not.toMatch(/Zebra/);
     setSharing('excerpts');
     const s2 = await call('get_project_summary', { project: 'proj' });
     expect(s2.text).toContain("import express from 'express'");
     expect(s2.text).not.toContain('supersecretvalue');
+    expect(s2.text).toContain('Zebrafin handles purchase orders');
   });
 
   it('never exposes a tool that scans, reads files or approves', () => {
@@ -128,7 +136,7 @@ describe('MCP project privacy', () => {
 
 describe('propose_evidence', () => {
   it('stores proposals only, verifies cited excerpts, and never approves', async () => {
-    setSharing('summary');
+    setSharing('excerpts');
     const before = statuses();
     const verified = await call('propose_evidence', {
       kind: 'skill',
@@ -185,6 +193,20 @@ describe('propose_evidence', () => {
     });
     expect(r.data).toMatchObject({ sourceVerified: false, basis: 'unsupported' });
     expect(String(r.data['verificationNote'])).toMatch(/not shared/);
+  });
+
+  it('does not check excerpts at the summary level (no content oracle)', async () => {
+    setSharing('summary');
+    const r = await call('propose_evidence', {
+      kind: 'skill',
+      skill: 'Express',
+      description: 'x',
+      project: 'proj',
+      path: 'src/server.ts',
+      excerpt: "import express from 'express';",
+    });
+    expect(r.data).toMatchObject({ sourceVerified: false, basis: 'unsupported' });
+    expect(String(r.data['verificationNote'])).toMatch(/"excerpts" level/);
   });
 
   it('rejects unknown fields such as a status or approval flag', async () => {

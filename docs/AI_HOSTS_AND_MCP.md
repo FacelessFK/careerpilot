@@ -86,7 +86,8 @@ Every result that carries profile or project data includes a `disclosure` field 
 
 The host can suggest evidence it found while helping the user. CareerPilot never trusts the claim itself:
 
-- If the host cites a project file and the project is shared (`summary` or `excerpts`), CareerPilot opens the file inside the registered root (same containment checks as the scanner) and checks that the excerpt really appears there. Verified items are stored as `inferred`, confidence at most `medium`.
+- If the host cites a project file and the project is shared at the `excerpts` level, CareerPilot opens the file (only if the latest scan included it, with the same containment and secret checks as the scanner) and checks that the excerpt, at least 20 characters, really appears there. Only yes or no and a line number go back to the host. Verified items are stored as `inferred`, confidence at most `medium`.
+- At `summary` or `none`, nothing is checked: answering "is this text in the file?" would let a host probe file contents the user did not agree to share. The 20-character minimum and the 200-proposal cap limit probing at the `excerpts` level too.
 - Anything else is stored as `unsupported` with `low` confidence, and its description is prefixed "AI host statement:". Approving an unsupported item requires a note from the user.
 - At most 200 host proposals can wait for review at once.
 - Unknown fields are rejected (strict input schema), so a host cannot set status, basis or approval fields.

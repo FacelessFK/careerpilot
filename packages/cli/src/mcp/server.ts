@@ -372,7 +372,7 @@ export function createMcpServer(openContext: ContextFactory): McpServer {
       title: 'Propose evidence for the user to review',
       description:
         'Adds ONE evidence proposal to the user\'s review queue. It is never approved by this call: the user reviews it in their own terminal with "careerpilot review". ' +
-        'To cite a project file, give project, path and an exact excerpt copied from the file; CareerPilot checks the excerpt itself (project must be shared with AI). Verified items are stored as inferences; anything else is stored as unsupported. ' +
+        'To cite a project file, give project, path and an exact excerpt copied from the file; CareerPilot checks the excerpt itself (only for projects shared at the "excerpts" level; at least 20 characters). Verified items are stored as inferences; anything else is stored as unsupported. ' +
         'Never invent experience; propose only what the files or the user show.',
       inputSchema: z.strictObject({
         kind: z.enum(HOST_EVIDENCE_KINDS),
@@ -408,14 +408,20 @@ export function createMcpServer(openContext: ContextFactory): McpServer {
         }
         const project = input.project ? service.findProjectFolder(input.project) : null;
         const verification =
-          project && project.aiSharing === 'none'
+          // Checking an excerpt against a file answers "is this text in the file?", which is a
+          // small read of its contents. So it needs the "excerpts" level, where the user allowed
+          // hosts to see short excerpts; at "summary" or "none" nothing is checked.
+          project && project.aiSharing !== 'excerpts'
             ? {
                 verified: false,
                 projectId: null,
                 scanId: null,
                 path: null,
                 line: null,
-                reason: 'the project is not shared with AI hosts',
+                reason:
+                  project.aiSharing === 'none'
+                    ? 'the project is not shared with AI hosts'
+                    : 'excerpts can only be checked when the project is shared at the "excerpts" level',
               }
             : verifyHostExcerpt(
                 project,
