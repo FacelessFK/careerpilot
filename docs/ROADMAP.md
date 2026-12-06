@@ -1,6 +1,6 @@
 # Roadmap and acceptance criteria
 
-Revised 2026-12-04 after the plan review. A checkbox is ticked only when the item works, is tested and is documented. Phase 1 (v0.1) is complete and was accepted by the owner on 2026-12-04. Phase 2 (v0.2) is implemented on branch `claude/phase-2-project-intelligence` and awaits review and its first CI run; nothing in Phases 3 to 7 is implemented yet.
+Revised 2026-12-04 after the plan review. A checkbox is ticked only when the item works, is tested and is documented. Phase 1 (v0.1) is complete and was accepted by the owner on 2026-12-04. Phase 2 (v0.2) is implemented on branch `claude/phase-2-project-intelligence`, passes CI on all three operating systems and awaits the owner's acceptance; nothing in Phases 3 to 7 is implemented yet.
 
 ## Releases
 
@@ -56,7 +56,7 @@ The first public release (v0.4) must include:
 - [x] User approval/edit workflow in the interactive CLI only. *`careerpilot review`: TTY only, refuses inside AI host shells, typed code per approval, hash-bound. No MCP tool approves.*
 - [x] Codex integration. *`careerpilot mcp install codex`, `mcp config --toml`, Codex rules; tested against Codex CLI 0.174.0 config commands. A live signed-in Codex session is not verified (see `docs/AI_HOSTS_AND_MCP.md`).*
 - [x] AI sharing per project (`none` by default) with a disclosure on every MCP result that carries user data.
-- [ ] CI green on Windows, macOS and Linux for v0.2. *Tested locally on Linux only; the branch has not been pushed, so the 15 CI jobs (including 3 new Codex jobs) have not run yet.*
+- [x] CI green on Windows, macOS and Linux for v0.2. *All 15 jobs (9 matrix jobs, 3 better-sqlite3 jobs, 3 Codex configuration jobs) passed on commit e4511a9, 2026-12-06: https://github.com/FacelessFK/careerpilot/actions/runs/47643892754*
 
 **Exit:** user can inspect and approve evidence extracted from selected repositories and an imported resume.
 
