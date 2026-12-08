@@ -14,3 +14,4 @@ export * from './sensitive.js';
 export * from './skills.js';
 export * from './validate.js';
 export * from './version.js';
+export * from './workspace/index.js';
