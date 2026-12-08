@@ -1,5 +1,5 @@
 /** Application version. Kept in sync with the package manifests by a unit test. */
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.3.0';
 
 /** Minimum supported Node.js version (node:sqlite is a release candidate from here). */
 export const MIN_NODE_VERSION = '24.15.0';

@@ -46,18 +46,18 @@ export function hostMarkers(env: NodeJS.ProcessEnv): string[] {
 }
 
 /** Refuses to run approvals outside a person's own interactive terminal. */
-export function assertHumanTerminal(io: CliIo): void {
+export function assertHumanTerminal(io: CliIo, command = 'careerpilot review'): void {
   if (!io.interactive) {
     throw new CareerPilotError(
       'NOT_INTERACTIVE',
-      'careerpilot review needs an interactive terminal (keyboard input and screen output). It cannot run from scripts, pipes or AI agents.',
+      `${command} needs an interactive terminal (keyboard input and screen output). It cannot run from scripts, pipes or AI agents.`,
     );
   }
   const markers = hostMarkers(io.env);
   if (markers.length) {
     throw new CareerPilotError(
       'NOT_INTERACTIVE',
-      `careerpilot review refuses to run inside an AI agent session (found ${markers.join(', ')}). Open your own terminal and run it there.`,
+      `${command} refuses to run inside an AI agent session (found ${markers.join(', ')}). Open your own terminal and run it there.`,
     );
   }
 }

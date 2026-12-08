@@ -9,6 +9,7 @@ import { registerProfileCommands } from './commands/profile.js';
 import { registerProjectCommands } from './commands/projects.js';
 import { registerSettingsCommands } from './commands/settings.js';
 import { registerSetupCommands } from './commands/setup.js';
+import { registerWorkspaceCommands } from './commands/workspace.js';
 
 export function buildProgram(io: CliIo): Command {
   const program = new Command('careerpilot')
@@ -25,6 +26,7 @@ export function buildProgram(io: CliIo): Command {
   registerSettingsCommands(program, io);
   registerProjectCommands(program, io);
   registerEvidenceCommands(program, io);
+  registerWorkspaceCommands(program, io);
   registerDataCommands(program, io);
   registerMcpCommands(program, io);
   const applyExitOverride = (cmd: Command) => {

@@ -90,13 +90,23 @@ const FORBIDDEN_WORDS = [
   'update',
   'save',
   'set',
+  'export',
+  'final',
+  'publish',
+  'email',
+  'url',
 ];
 
 describe('MCP server', () => {
-  it('registers only the documented tools; only propose_evidence writes', async () => {
+  it('registers only the documented tools; only proposal and draft tools write', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([...MCP_TOOL_NAMES].sort());
-    expect([...MCP_WRITE_TOOLS]).toEqual(['propose_evidence']);
+    expect([...MCP_WRITE_TOOLS]).toEqual([
+      'propose_evidence',
+      'add_job_posting',
+      'propose_resume_draft',
+      'propose_cover_letter_draft',
+    ]);
     for (const tool of tools) {
       for (const word of tool.name.split('_'))
         expect(FORBIDDEN_WORDS, tool.name).not.toContain(word);
@@ -147,7 +157,9 @@ describe('MCP server', () => {
       counts: { experiences: 1, skills: 1 },
       workEligibilityConfigured: true,
       capabilities: {
-        writeTools: ['propose_evidence'],
+        writeTools: [...MCP_WRITE_TOOLS],
+        resumeGeneration: 'drafts_only',
+        export: 'cli_only_after_user_approval',
         projectScanning: 'cli_only_with_user_consent',
       },
     });

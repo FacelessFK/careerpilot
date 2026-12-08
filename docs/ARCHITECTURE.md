@@ -72,7 +72,7 @@ CareerPilot does not implement a model and does not call any model API. The user
 Content-generating work is split into a context read and a validated save:
 1. The host calls a context tool (for example `get_tailoring_context`).
 2. The host drafts the content.
-3. The host calls a save tool (for example `save_resume_draft`) with a claim-to-evidence map. CareerPilot rejects claims without approved evidence and stores the draft as unapproved.
+3. The host calls a save tool (for example `propose_resume_draft`) with a claim-to-evidence map. CareerPilot rejects claims without approved evidence and stores the draft as unapproved.
 
 Eligibility facts proposed by the host must quote a snippet that CareerPilot finds in the stored job text.
 

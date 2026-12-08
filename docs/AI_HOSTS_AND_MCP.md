@@ -50,7 +50,7 @@ Do not expose a generic unrestricted filesystem or shell tool. Validate inputs a
 
 - Core workflows must work through ordinary MCP tool calls in both Claude Code and Codex. MCP prompts, resources, elicitation and host-specific features are optional extras and never required.
 - Setup: Claude Code uses `claude mcp add` or `.mcp.json`; Codex uses `codex mcp add` or `[mcp_servers.careerpilot]` in `~/.codex/config.toml`, which the Codex CLI, IDE extension and ChatGPT desktop app share. ChatGPT web is out of scope because it only uses remote MCP through plugins.
-- CareerPilot cannot write prose itself, so tools that "generate" content are split into a context read and a validated save: for example `get_tailoring_context` + `save_resume_draft`, `get_learning_context` + `save_learning_topic`, and `propose_evidence` for host-extracted evidence. Saved items are always unapproved.
+- CareerPilot cannot write prose itself, so tools that "generate" content are split into a context read and a validated save: for example `get_tailoring_context` + `propose_resume_draft`, `get_learning_context` + `save_learning_topic`, and `propose_evidence` for host-extracted evidence. Saved items are always unapproved.
 - No tool can approve, submit or send anything. Approval happens only in the interactive CLI.
 - Work-eligibility details are not returned to the host by default; tools return eligibility results and reasons.
 - Daily AI work is read from a local pending-task queue with `get_pending_tasks`.

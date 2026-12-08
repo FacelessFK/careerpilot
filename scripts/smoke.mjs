@@ -74,6 +74,40 @@ try {
   writeFileSync(resume, '# Smoke Test\n\n## Skills\nTypeScript, PostgreSQL\n');
   cli('resume', 'import', resume);
 
+  // Phase 3: manual job intake, master and tailored drafts, checks, draft-only export, cover letter.
+  cli(
+    'experience',
+    'add',
+    '--employer',
+    'Acme',
+    '--title',
+    'Backend Developer',
+    '--start',
+    '2022-01',
+    '--current',
+    '--description',
+    'Built APIs in TypeScript.',
+    '--locale',
+    'en',
+  );
+  cli('language', 'set', 'fa', 'native');
+  const jobText =
+    'Backend Engineer\n\nRequirements:\n- 3+ years of TypeScript\n- PostgreSQL\n\nتمام وقت';
+  const job = /^(\w{8})/m.exec(cli('jobs', 'add', '--text', jobText, '--company', 'Smoke Co'))?.[1];
+  if (!job) throw new Error('jobs add printed no id');
+  for (const locale of ['en', 'fa']) cli('resume', 'master', '--locale', locale);
+  const tailored = /Created (\w+)/.exec(cli('resume', 'tailor', job, '--locale', 'en'))?.[1];
+  if (!tailored) throw new Error('resume tailor printed no id');
+  cli('resume', 'check', tailored);
+  cli('cover-letter', 'create', job, '--locale', 'en');
+  if (run('resume', 'review', tailored).status === 0)
+    throw new Error('resume review must refuse without a human terminal');
+  for (const format of ['md', 'docx', 'pdf']) {
+    const out = cli('resume', 'export', tailored, '--format', format);
+    if (!/Draft export written: .*-draft\./.test(out))
+      throw new Error('An unapproved version must export as a draft:\n' + out);
+  }
+
   const exportPath = join(home, 'exports', 'smoke.zip');
   cli('export', '--output', exportPath);
   cli('restore', exportPath, '--confirm', 'replace my careerpilot data');
@@ -125,6 +159,15 @@ try {
     throw new Error('Unexpected profile: ' + JSON.stringify(profile));
   if (profile.profile.summary.text !== 'توسعه‌دهنده بک‌اند')
     throw new Error('Persian summary missing');
+  for (const forbidden of ['approve', 'export', 'fetch'])
+    if (names.some((n) => n.includes(forbidden)))
+      throw new Error(`MCP must not offer a tool that can ${forbidden}`);
+  const context = await client.callTool({
+    name: 'get_tailoring_context',
+    arguments: { locale: 'en' },
+  });
+  if (context.isError || !context.structuredContent?.facts?.length)
+    throw new Error('get_tailoring_context failed: ' + JSON.stringify(context.content));
   await client.close();
   console.log('Smoke test passed.');
 } finally {
