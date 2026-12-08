@@ -7,6 +7,7 @@ export * from './db/intelligence-repository.js';
 export * from './db/workspace-repository.js';
 export * from './documents/index.js';
 export * from './jobs/index.js';
+export * from './render/index.js';
 export * from './scan/index.js';
 export { NodeSqliteDriver } from './db/node-sqlite-driver.js';
 export { BetterSqlite3Driver, isBetterSqlite3Available } from './db/better-sqlite3-driver.js';
