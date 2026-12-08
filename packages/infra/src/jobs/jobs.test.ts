@@ -60,11 +60,19 @@ describe('job URL safety', () => {
       '::1',
       'fd00::1',
       '::ffff:127.0.0.1',
+      '::ffff:7f00:1',
+      '::ffff:a9fe:a9fe',
+      'fe80::1',
       '100.64.0.1',
+      '0.0.0.0',
+      '255.255.255.255',
+      'not-an-ip',
     ]) {
       expect(isPrivateAddress(a)).toBe(true);
     }
     expect(isPrivateAddress('93.184.216.34')).toBe(false);
+    expect(isPrivateAddress('2606:4700::6810:84e5')).toBe(false);
+    expect(isPrivateAddress('::ffff:93.184.216.34')).toBe(false);
   });
 
   it('refuses local hosts unless explicitly allowed (tests)', async () => {

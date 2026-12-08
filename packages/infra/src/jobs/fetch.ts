@@ -1,5 +1,5 @@
 import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 import { APP_VERSION, CareerPilotError } from '@careerpilot/core';
 import { extractJobPage, type ExtractedJobPage } from './html.js';
 
@@ -28,29 +28,45 @@ export const JOB_FETCH_MAX_BYTES = 2 * 1024 * 1024;
 export const USER_AGENT = `CareerPilot/${APP_VERSION} (manual job intake; one page on user request)`;
 
 /** True for loopback, private, link-local, CGNAT, multicast and unspecified addresses. */
+const BLOCKED = (() => {
+  const list = new BlockList();
+  for (const [net, prefix] of [
+    ['0.0.0.0', 8],
+    ['10.0.0.0', 8],
+    ['100.64.0.0', 10],
+    ['127.0.0.0', 8],
+    ['169.254.0.0', 16],
+    ['172.16.0.0', 12],
+    ['192.0.0.0', 24],
+    ['192.168.0.0', 16],
+    ['198.18.0.0', 15],
+    ['224.0.0.0', 3],
+  ] as const) {
+    list.addSubnet(net, prefix, 'ipv4');
+  }
+  for (const [net, prefix] of [
+    ['::', 128],
+    ['::1', 128],
+    ['fc00::', 7],
+    ['fe80::', 10],
+    ['ff00::', 8],
+    ['2001:db8::', 32],
+  ] as const) {
+    list.addSubnet(net, prefix, 'ipv6');
+  }
+  return list;
+})();
+
+/**
+ * True for addresses a job link must never reach: this computer, the local network, link-local
+ * (including cloud metadata), carrier-grade NAT, multicast and reserved ranges, in IPv4, IPv6 and
+ * IPv4-mapped IPv6 form (also written in hex, such as ::ffff:7f00:1). Anything unparseable is
+ * treated as private.
+ */
 export function isPrivateAddress(address: string): boolean {
   const v = isIP(address);
-  if (v === 4) {
-    const [a = 0, b = 0] = address.split('.').map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    );
-  }
-  if (v === 6) {
-    const x = address.toLowerCase();
-    if (x === '::' || x === '::1') return true;
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(x);
-    if (mapped?.[1]) return isPrivateAddress(mapped[1]);
-    return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(x);
-  }
+  if (v === 4) return BLOCKED.check(address, 'ipv4');
+  if (v === 6) return BLOCKED.check(address, 'ipv6');
   return true;
 }
 
