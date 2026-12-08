@@ -33,6 +33,19 @@ function sep(locale: Locale): string {
   return locale === 'fa' ? '، ' : ', ';
 }
 
+/** Right-to-left mark: invisible, ends a run so the next item does not merge with it. */
+export const RLM = '\u200F';
+
+/**
+ * Joins list items. In Persian each item is followed by an RLM, so neighbouring English items
+ * ("sara@example.com | Tehran") stay separate and appear right to left in reading order,
+ * instead of merging into one left-to-right run.
+ */
+function joinItems(parts: (string | null | undefined)[], separator: string, locale: Locale) {
+  const items = parts.filter((p): p is string => Boolean(p));
+  return locale === 'fa' ? items.map((p) => p + RLM).join(separator) : items.join(separator);
+}
+
 function dateRange(
   start: string | null,
   end: string | null,
@@ -47,14 +60,16 @@ function dateRange(
 }
 
 function place(city: string | null, country: string | null, locale: Locale): string {
-  return [city, country ? countryName(country, locale) : null].filter(Boolean).join(sep(locale));
+  return joinItems([city, country ? countryName(country, locale) : null], sep(locale), locale);
 }
 
 function contactLine(doc: WorkspaceContent): string {
   const c = doc.contact;
-  return [c.email, c.phone, place(c.city, c.countryCode, doc.locale), ...c.links.map((l) => l.url)]
-    .filter(Boolean)
-    .join(' | ');
+  return joinItems(
+    [c.email, c.phone, place(c.city, c.countryCode, doc.locale), ...c.links.map((l) => l.url)],
+    ' | ',
+    doc.locale,
+  );
 }
 
 export function documentBlocks(doc: WorkspaceContent, options: RenderOptions): Block[] {
@@ -107,14 +122,16 @@ function sectionBlocks(
             : null;
         out.push({
           type: 'entry',
-          title: `${e.title} — ${e.employerName}`,
-          meta: [
-            dateRange(e.startDate, e.endDate, e.current, l, calendar),
-            place(e.city, e.countryCode, l),
-            arrangement,
-          ]
-            .filter(Boolean)
-            .join(' · '),
+          title: joinItems([e.title, e.employerName], ' — ', l),
+          meta: joinItems(
+            [
+              dateRange(e.startDate, e.endDate, e.current, l, calendar),
+              place(e.city, e.countryCode, l),
+              arrangement,
+            ],
+            ' · ',
+            l,
+          ),
         });
         for (const b of e.bullets) out.push({ type: 'bullet', text: b.text });
       }
@@ -130,16 +147,23 @@ function sectionBlocks(
     case 'skills':
       if (!doc.skills.length) break;
       heading();
-      out.push({ type: 'paragraph', text: doc.skills.map((s) => s.name).join(' · ') });
+      out.push({
+        type: 'paragraph',
+        text: joinItems(
+          doc.skills.map((s) => s.name),
+          ' · ',
+          l,
+        ),
+      });
       break;
     case 'education':
       if (!doc.education.length) break;
       heading();
       for (const e of doc.education) {
-        const what = [e.degree, e.fieldOfStudy].filter(Boolean).join(sep(l));
+        const what = joinItems([e.degree, e.fieldOfStudy], sep(l), l);
         out.push({
           type: 'entry',
-          title: what ? `${what} — ${e.institution}` : e.institution,
+          title: joinItems([what, e.institution], ' — ', l),
           meta: dateRange(e.startDate, e.endDate, false, l, calendar),
         });
         for (const b of e.bullets) out.push({ type: 'bullet', text: b.text });

@@ -177,6 +177,8 @@ function drawEnglishBlock(doc: PDFKit.PDFDocument, b: Block, left: number, width
 // ---- Persian (experimental) ------------------------------------------------------------------
 
 const ARABIC = /[؀-ۿ]/;
+/** Left-to-right, right-to-left and Arabic letter marks. */
+const BIDI_MARKS = /[\u200E\u200F\u061C]/g;
 interface BidiEngine {
   getEmbeddingLevels(text: string, direction?: 'ltr' | 'rtl'): { levels: Uint8Array };
 }
@@ -219,7 +221,10 @@ export function visualRuns(line: string): { text: string; rtl: boolean }[] {
     }
   }
   const out: { text: string; rtl: boolean }[] = [];
-  for (const r of runs) {
+  for (const run of runs) {
+    // Directional marks only steer the ordering above; they are not drawn.
+    const r = { ...run, text: run.text.replace(BIDI_MARKS, '') };
+    if (!r.text) continue;
     if (r.level % 2 === 1) {
       out.push({ text: r.text, rtl: true });
       continue;
@@ -250,6 +255,7 @@ const MIRROR: Record<string, string> = {
 /** Width as drawn: word by word, the way the Persian renderer places text. */
 function measure(doc: PDFKit.PDFDocument, text: string): number {
   return text
+    .replace(BIDI_MARKS, '')
     .split(/( +)/)
     .filter(Boolean)
     .reduce((sum, part) => sum + doc.widthOfString(part), 0);

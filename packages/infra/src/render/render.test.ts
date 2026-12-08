@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { buildMasterResume, type ResumeDocument } from '@careerpilot/core';
+import { buildMasterResume, documentBlocks, RLM, type ResumeDocument } from '@careerpilot/core';
 import {
   HUMAN,
   JOB_EN,
@@ -98,6 +98,19 @@ describe('PDF', () => {
     // The English word keeps its letter order and Persian digits are pre-reversed for fontkit.
     expect(runs.find((r) => !r.rtl && /[A-Z]/.test(r.text))?.text).toBe('TypeScript');
     expect(visualRuns('سال ۲۰۲۱').some((r) => r.text === '۱۲۰۲')).toBe(true);
+  });
+
+  it('keeps English list items apart in Persian lines and never draws direction marks', () => {
+    const { fa, en } = masters();
+    const contact = documentBlocks(fa, { draft: false }).find((b) => b.type === 'contact');
+    expect(contact?.type === 'contact' && contact.text).toContain(`sara@example.com${RLM} | `);
+    const enContact = documentBlocks(en, { draft: false }).find((b) => b.type === 'contact');
+    expect(enContact?.type === 'contact' && enContact.text).not.toContain(RLM);
+    // Email first (rightmost), then city: each item is its own run, in right-to-left order.
+    const runs = visualRuns(`sara@example.com${RLM} | Tehran${RLM}، ایران`);
+    expect(runs.map((r) => r.text).join('')).not.toContain(RLM);
+    const order = runs.map((r) => r.text.trim()).filter((t) => /[a-z]/i.test(t));
+    expect(order).toEqual(['Tehran', 'sara@example.com']);
   });
 
   const font = ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'].find((p) => existsSync(p));
