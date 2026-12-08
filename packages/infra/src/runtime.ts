@@ -3,9 +3,11 @@ import {
   CareerPilotError,
   EvidenceService,
   ProfileService,
+  WorkspaceService,
   type CareerStore,
 } from '@careerpilot/core';
 import { createEvidenceStore } from './db/evidence-repository.js';
+import { createWorkspaceStore } from './db/workspace-repository.js';
 import { ResumeImportRepository, ScanRepository } from './db/intelligence-repository.js';
 import type { SqlDriver } from './db/driver.js';
 import { driverFromEnv, openDriver } from './db/open.js';
@@ -39,6 +41,7 @@ export interface CareerPilotContext {
   evidence: EvidenceService;
   scans: ScanRepository;
   imports: ResumeImportRepository;
+  workspace: WorkspaceService;
   close(): void;
 }
 
@@ -77,6 +80,14 @@ export function openCareerPilot(options: OpenCareerPilotOptions = {}): CareerPil
     ids: uuidGenerator,
     hasher: sha256Hasher,
   });
+  const workspace = new WorkspaceService({
+    store: createWorkspaceStore(db),
+    clock: systemClock,
+    ids: uuidGenerator,
+    hasher: sha256Hasher,
+    profile: service,
+    evidence,
+  });
   return {
     paths,
     db,
@@ -85,6 +96,7 @@ export function openCareerPilot(options: OpenCareerPilotOptions = {}): CareerPil
     evidence,
     scans: new ScanRepository(db),
     imports: new ResumeImportRepository(db),
+    workspace,
     close: () => db.close(),
   };
 }

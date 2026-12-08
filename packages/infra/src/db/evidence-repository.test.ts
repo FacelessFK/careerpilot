@@ -108,7 +108,7 @@ describe('migration 0002 from a v0.1 database', () => {
       );
       migrate(db);
       expect(db.get('SELECT ai_sharing FROM project_folders')).toEqual({ ai_sharing: 'none' });
-      expect(db.get('SELECT max(version) AS v FROM schema_migrations')).toEqual({ v: 2 });
+      expect(db.get('SELECT max(version) AS v FROM schema_migrations')).toEqual({ v: 3 });
     } finally {
       db.close();
       tmp.cleanup();
