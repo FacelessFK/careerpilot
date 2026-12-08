@@ -34,6 +34,13 @@ CareerPilot may hold resumes, contact information, employment history, project p
 - Every proposal, edit, approval, rejection and reopen is logged locally (time, item, content hash, actor, terminal check result, before/after for edits) and listed in `careerpilot review --history`, so an unexpected approval is visible. The daily report will list them too once it exists (Phase 4).
 - The audit table is append-only: SQLite triggers refuse UPDATE and DELETE on it, and a CHECK constraint only accepts `user_cli` as the actor of approve, reject, edit, reopen and apply events. An item can only be `approved` with a stored approved hash.
 
+**Resume and cover letter versions (v0.3).** The same boundary applies to document versions:
+- AI hosts can only create `draft` versions (`propose_resume_draft`, `propose_cover_letter_draft`); a draft with check errors is not stored at all. The database accepts `host` as the actor of `created` events only.
+- `careerpilot resume review` has the same TTY, host-marker and typed-code checks as `review`. It re-runs every check before approval: errors (unsupported numbers or technologies, unapproved skills, changed facts, stale translations, English/Persian disagreement) block it.
+- An approval is bound to the version's content hash, and a version's content cannot change (a database trigger refuses it). If a cited fact changes after approval, the version no longer exports as final.
+- An export is final only for an approved, unchanged version whose checks pass; anything else carries a visible DRAFT mark and a `-draft` file name. The experimental Persian PDF is never final.
+- Exports are written with private permissions, never overwrite a file, and warn when written inside a Git working tree.
+
 **Honest limitation.** CareerPilot runs as the user's own OS account, and its data directory is readable and writable by any process running as that user. A sufficiently privileged process, including an AI agent given unrestricted shell access, could edit the database or imitate a terminal. Local software cannot give an absolute guarantee against that; real separation would need a different OS account or OS-level controls, which are out of scope. Users should not run AI agents in unrestricted permission modes over their CareerPilot data. Because CareerPilot never sends anything itself, a forged approval cannot submit an application; it can only mark an item approved.
 
 ## Scheduler security
@@ -88,6 +95,15 @@ CareerPilot never runs the `git` program, so hooks, `core.fsmonitor`, `core.sshC
 - DOCX: unzipped as a stream with at most 2,000 entries and `word/document.xml` capped at 16 MB uncompressed, so zip bombs stop early. XML with a DOCTYPE or entity declaration is refused. Macros and embedded objects are never opened.
 - PDF: parsed with pdf.js, no scripts, at most 30 pages. A PDF with little or no extractable text (for example a scan) is reported as unreadable rather than guessed. Persian text order in PDFs is not reliable, so a Persian-heavy PDF is marked partial and the user is told to import a DOCX or Markdown copy instead.
 - Everything extracted becomes `proposed` evidence or a proposed profile update with the file name and line as its source. Nothing reaches the profile until the user approves it.
+
+### Manual job intake (v0.3)
+
+- `careerpilot jobs add --url` fetches one page, once, when the user runs it. Only `http` and `https`; URLs with a user name or password are refused.
+- Every host name is resolved before connecting, on the first request and on each redirect; loopback, private, link-local, carrier-grade NAT, multicast, reserved and IPv6 unique-local addresses are refused, so a job link cannot make CareerPilot reach the user's router, local services or cloud metadata endpoints. At most 5 redirects, 2 MB and 20 seconds.
+- No cookies, no login, no JavaScript. A 401 or 403 answer is explained and not worked around; the user can save the page and use `--file`.
+- Limitation: the address check and the connection are separate steps, so a DNS server that changes its answer in between (DNS rebinding) is not fully excluded. The impact is limited to reading one page into the user's own job list.
+- AI hosts cannot fetch: `add_job_posting` accepts text only.
+- Job text is stored as untrusted data: it is analysed by rules, never executed, and every MCP result that carries it is labelled untrusted.
 
 ## External actions
 - No automatic applications.

@@ -1,4 +1,4 @@
-# CLI reference (v0.2)
+# CLI reference (v0.3)
 
 Run commands as `careerpilot <command>` after `npm link --workspace @careerpilot/cli`, or as `npm run careerpilot -- <command>` from the checkout. Every command accepts `--help`. Commands that print data accept `--json` for machine-readable output.
 
@@ -89,6 +89,42 @@ A rescan never changes items you approved, rejected or edited.
 |---|---|
 | `resume import <file> [--json]` | Imports `.md`, `.markdown`, `.txt`, `.docx` or a text-based `.pdf` (max 10 MB), in English or Persian. Contact details, experience, education, skills and languages become proposed evidence and proposed profile updates with the line they came from. Scanned PDFs are reported as unreadable; Persian PDFs are marked partial (use DOCX or Markdown for Persian). Jalali dates are kept as text for you to enter in review. |
 | `resume list [--json]` / `resume show <id>` | Imported files / the extracted text with line numbers. |
+
+## Jobs (manual intake, v0.3)
+
+CareerPilot does not search for jobs in v0.3. You add each posting yourself. See [RESUME_WORKSPACE.md](RESUME_WORKSPACE.md).
+
+| Command | What it does |
+|---|---|
+| `jobs add --text <text>` | Adds a pasted job description (40 to 60,000 characters). |
+| `jobs add --file <path>` | Reads a saved `.txt`, `.md`, `.html`, `.docx` or text-based `.pdf`. |
+| `jobs add --url <url>` | Fetches one page now: `http`/`https` only, no credentials in the URL, local and private network addresses refused on every redirect, at most 5 redirects, 2 MB and 20 seconds. Pages behind a login are not worked around. |
+| `jobs add` | In a terminal: paste the text, then type `END` on its own line. |
+| `... --title <title> --company <company> [--json]` | Options for every `jobs add`. The title is guessed from the text when omitted. |
+| `jobs list [--all] [--json]` | Jobs with their fit (strong/partial/gap). `--all` includes archived jobs. |
+| `jobs show <job> [--text] [--json]` | Requirements with line numbers, years, seniority, employment type, work arrangement and fit per requirement. `--text` prints the stored text. |
+| `jobs set <job> --title/--company` | Corrects the title or company. |
+| `jobs archive <job>` / `jobs unarchive <job>` | Hides or restores a job. Versions made for it are kept. |
+
+The same text is stored once; adding it again shows the existing job. Work-location eligibility, sponsorship and relocation are not checked in v0.3.
+
+## Resumes and cover letters (v0.3)
+
+| Command | What it does |
+|---|---|
+| `resume master [--locale en\|fa\|all]` | Builds the master resume from your approved profile and evidence. Default: your resume languages (`preferences set --resume-locales`). |
+| `resume tailor <job> [--locale ...]` | A tailored draft without AI: your own sentences, word for word, reordered for the job, with a change summary. |
+| `cover-letter create <job> [--locale ...]` | A short cover letter draft without AI from the job title, company and your matching facts. |
+| `resume versions [--job <job>] [--kind resume\|cover_letter] [--json]` | All versions with status (draft, approved, rejected) and who made them. |
+| `resume view <version> [--calendar persian] [--json]` | The version as text, every sentence with the facts it cites, the change summary and the checks. |
+| `resume check [version] [--json]` | Re-runs the checks against your current profile. Without a version: checks that your English and Persian profile texts agree. |
+| `resume diff <a> <b>` | Line-by-line comparison of two versions. |
+| `resume history [version]` | Audit trail: created, approved, rejected, reopened, exported, with who did it. |
+| `resume review [version]` | Interactive terminal only, never inside AI agent sessions. Shows each draft; approve (typed code), reject (optional reason), skip or quit. Errors block approval. |
+| `resume reopen <version>` | Returns an approved or rejected version to draft. |
+| `resume export <version> --format md\|docx\|pdf` | Writes the file to `<data dir>/documents/` or `--output <file or folder>`. Final only if approved and unchanged; otherwise marked DRAFT with `-draft` in the name. Never overwrites. `--calendar persian` for Jalali dates in Persian documents. Persian PDF needs `--experimental-persian-pdf --font <file.ttf>` and is never final (see [spikes/PERSIAN_PDF.md](spikes/PERSIAN_PDF.md)). |
+
+`resume import`, `resume list` and `resume show` (Phase 2) work as before.
 
 ## Data lifecycle
 

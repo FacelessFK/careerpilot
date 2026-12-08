@@ -45,6 +45,8 @@ Evidence records should include source, date, confidence, and user approval stat
 
 ## 4. Tailoring workflow
 
+Implemented in v0.3: see [RESUME_WORKSPACE.md](RESUME_WORKSPACE.md) for how it works and its limitations.
+
 For each selected job:
 1. Parse the job requirements.
 2. Compare requirements with verified candidate evidence.

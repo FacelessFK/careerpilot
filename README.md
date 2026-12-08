@@ -4,7 +4,7 @@
 
 CareerPilot is an open-source, local-first career assistant for developers. It keeps your career profile on your own computer and lets the AI host you already use (Claude Code or OpenAI Codex) read it through MCP. There is no CareerPilot account, no cloud database, no telemetry and no paid model API.
 
-> **Status: v0.2 (internal, unreleased).** v0.1 is the local foundation: setup, a bilingual (English/Persian) candidate profile, job preferences, minimal work eligibility, a project folder registry, backup/export/restore/delete, and an MCP server. v0.2 adds project intelligence: a consented, read-only project scanner, an evidence bank with an interactive review and approval workflow, resume import (Markdown, DOCX, text PDF; English and Persian), and OpenAI Codex setup. Resume generation, job discovery and application tracking are **not implemented yet**; see [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: v0.3 (internal alpha, unreleased).** v0.1 is the local foundation: setup, a bilingual (English/Persian) candidate profile, job preferences, minimal work eligibility, a project folder registry, backup/export/restore/delete, and an MCP server. v0.2 adds project intelligence: a consented, read-only project scanner, an evidence bank with an interactive review and approval workflow, resume import, and OpenAI Codex setup. v0.3 adds the resume workspace: English and Persian master resumes, manual job intake, tailored resumes and cover letters that cite your approved facts sentence by sentence, consistency checks, version history, review and export to DOCX, Markdown and PDF. Automated job discovery and application tracking are **not implemented yet**; see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Requirements
 
@@ -69,7 +69,25 @@ careerpilot evidence skills                    # skills with their evidence stre
 - **Only you approve.** `careerpilot review` runs only in an interactive terminal, refuses to run inside a Claude Code or Codex shell, and asks you to type a short code for each approval. Every decision is kept in an append-only local audit trail (`careerpilot review --history`). No MCP tool can approve anything.
 - **Resume import** accepts Markdown, text, DOCX and text-based PDF in English or Persian. Scanned PDFs are reported as unreadable instead of guessed; for Persian, DOCX or Markdown is more reliable than PDF.
 
-The full command reference is in [docs/CLI.md](docs/CLI.md).
+## Tailor your resume to a job (v0.3)
+
+```sh
+careerpilot resume master --locale all          # English and Persian master resumes from your approved facts
+careerpilot jobs add --url https://jobs.example.com/backend-engineer   # or --file, --text, or paste
+careerpilot jobs show <job>                     # requirements with line numbers and how you fit
+careerpilot resume tailor <job>                 # a tailored draft without AI (or ask Claude Code / Codex)
+careerpilot cover-letter create <job>
+careerpilot resume view <version>               # every sentence with the facts behind it, and what changed
+careerpilot resume review                       # approve in your own terminal
+careerpilot resume export <version> --format docx   # also md and pdf (English)
+```
+
+- **Nothing is invented.** Every sentence cites facts from your approved profile or evidence. A sentence may only contain numbers and technologies that are in those facts; skills must be approved; English and Persian versions must agree. Drafts that break a rule are refused.
+- **Two ways to tailor.** Without AI, CareerPilot keeps your own sentences word for word and reorders them for the job. With Claude Code or Codex, the AI writes and CareerPilot checks every sentence before storing it as a draft.
+- **Only you approve.** `resume review` has the same safeguards as `review`. Unapproved or changed versions export with a DRAFT mark. No AI tool can approve or export.
+- **English and Persian.** DOCX in both (right-to-left for Persian), Markdown in both, PDF in English. Persian PDF is an experimental option; see [docs/spikes/PERSIAN_PDF.md](docs/spikes/PERSIAN_PDF.md).
+
+The guide is [docs/RESUME_WORKSPACE.md](docs/RESUME_WORKSPACE.md); the full command reference is in [docs/CLI.md](docs/CLI.md).
 
 ## Connect Claude Code or Codex
 
@@ -91,11 +109,16 @@ CareerPilot registers itself as a local stdio MCP server using the absolute path
 | `list_profile_translations` | English/Persian texts and which translations are out of date |
 | `get_project_summary` | The latest scan summary of projects you chose to share |
 | `get_skill_evidence` | Evidence items (approved by default) and per-skill evidence strength |
-| `propose_evidence` | The only write tool: adds one **proposed** item for you to review |
+| `propose_evidence` | Adds one **proposed** evidence item for you to review |
+| `list_job_postings`, `get_job_posting` | Jobs you added, their requirements and your fit (job text is marked untrusted) |
+| `add_job_posting` | Adds a job from text (CareerPilot never fetches URLs for an AI host) |
+| `get_tailoring_context` | The facts the AI may cite, the master resume and the drafting rules |
+| `propose_resume_draft`, `propose_cover_letter_draft` | Checks a draft the AI wrote and stores it as a **draft** for you to review, or returns what to fix |
+| `list_resume_versions`, `get_resume_version`, `check_resume_consistency` | Versions, their claim-to-fact map and checks |
 
 **What your AI provider sees.** Scanning a project locally does not share it with your AI host. Each project's AI sharing level is `none` until you change it with `careerpilot projects share <project> summary` (detected technologies, paths and counts) or `excerpts` (plus short excerpts of up to 300 characters). Full files and repositories are never returned, and every result carries a disclosure that the content may be sent to your AI provider.
 
-Work-eligibility details are never returned to the AI host. No tool can scan a project, read arbitrary files, approve, submit, send, apply, delete or restore anything, and tests fail the build if one is added.
+Work-eligibility details are never returned to the AI host. No tool can scan a project, read arbitrary files, fetch a URL, approve, export, submit, send, apply, delete or restore anything, and tests fail the build if one is added. The write tools only add things for you to review.
 
 Add the agent rules from `careerpilot mcp instructions` to your `CLAUDE.md` or `AGENTS.md`, and consider the suggested Claude Code deny rules it prints (`--codex-rules` prints the Codex equivalent). Codex details, and exactly what was and was not tested, are in [docs/AI_HOSTS_AND_MCP.md](docs/AI_HOSTS_AND_MCP.md).
 
@@ -117,20 +140,30 @@ Backup, export, restore and delete are described in [docs/DATA.md](docs/DATA.md)
 ## Documentation
 
 - [docs/CLI.md](docs/CLI.md): every command.
+- [docs/RESUME_WORKSPACE.md](docs/RESUME_WORKSPACE.md): resumes, cover letters, checks, review and export.
 - [docs/DATA.md](docs/DATA.md): data directory, backup, export, restore, delete.
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): code layout, scripts, database drivers, tests and CI.
 - Product specification: [PRD](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [AI hosts and MCP](docs/AI_HOSTS_AND_MCP.md), [security and privacy](docs/SECURITY_AND_PRIVACY.md), [job discovery](docs/JOB_DISCOVERY.md), [resumes and learning](docs/RESUME_AND_LEARNING.md), [scheduler](docs/SCHEDULER.md), [roadmap](docs/ROADMAP.md), and the original [brief](docs/BRIEF.md).
 - [CHANGELOG.md](CHANGELOG.md).
 
-## Known limitations of v0.2
+## Known limitations of v0.3
 
-- No resume generation or tailoring, job discovery, application tracking or learning plans yet (Phases 3 to 5).
-- The MCP server cannot edit your profile; use the CLI. Its only write tool creates proposals for you to review.
+v0.3 is an internal alpha.
+
+- No automated job discovery, job board connectors, scheduling, application tracking or learning plans yet (Phases 4 and 5). Jobs are added by hand.
+- Work-location eligibility, sponsorship and relocation are not checked; job fit covers skills only.
+- Resume checks compare numbers, technologies and fact references; they cannot judge meaning ("led the team" versus "was on the team"). Read every version before you approve it.
+- A technology outside CareerPilot's catalog and your own skills is not recognised, so it is not caught as invented. Ambiguous words (Go, React, Swift, ...) only give warnings.
+- Job analysis is rule-based: requirements written as prose or under unusual headings may be missed.
+- Employer names, job titles and institutions are stored once, not per language.
+- English PDF uses the PDF standard fonts and refuses characters outside Western European text (use DOCX). Persian PDF is experimental and never final; its copied text comes out in the wrong order.
+- URL intake checks addresses before connecting but cannot fully exclude DNS rebinding; pages behind a login are not supported (save the page and use `--file`).
+- The MCP server cannot edit your profile; use the CLI.
 - Project analysis recognises common ecosystems (npm, Python, Go, Rust, Java/Kotlin, PHP, Ruby, .NET, Dart) by their manifests, imports and config files. It does not work out which parts of a project you personally wrote; git statistics only count your commits overall.
 - A nested `.gitignore` cannot re-include a file that a parent folder's ignore rules exclude (the file stays excluded).
 - Git metadata is skipped for linked worktrees, submodules and repositories that use object alternates, and for histories over 512 MB.
 - Persian text extracted from PDFs can come out in the wrong order; import Persian resumes as DOCX or Markdown. Jalali dates in imported resumes are kept as text for you to enter.
-- Codex setup is tested against the Codex CLI's own config commands, but not in a live signed-in Codex session (see [docs/AI_HOSTS_AND_MCP.md](docs/AI_HOSTS_AND_MCP.md)).
+- Codex setup is tested against the Codex CLI's own config and rules commands, but not in a live signed-in Codex session (see [docs/AI_HOSTS_AND_MCP.md](docs/AI_HOSTS_AND_MCP.md)).
 - Reading project files can update their last-access time; nothing else about them changes.
 - Persian dates: full dates can be shown in the Jalali calendar; month- or year-precision dates are shown in the Gregorian calendar with Persian digits, because a Gregorian month spans two Jalali months.
 - CareerPilot runs as your own OS user. Any program running as you, including an AI agent with unrestricted shell access, can read or change the data directory, and could imitate a terminal. The review safeguards reduce that risk but cannot rule it out. Do not run AI agents in unrestricted permission modes over your CareerPilot data.

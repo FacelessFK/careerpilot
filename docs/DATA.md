@@ -15,7 +15,7 @@ Set `CAREERPILOT_HOME` to an absolute path to use another directory (for example
 ```text
 <data dir>/
   careerpilot.db     SQLite database (plus -wal/-shm files while in use)
-  documents/         generated documents (used from v0.3)
+  documents/         exported resumes and cover letters (v0.3), mode 600 files
   backups/           backups and automatic pre-restore safety copies
   exports/           default location for export bundles
   logs/              reserved for run logs (from v0.4)
@@ -35,6 +35,15 @@ CareerPilot does not encrypt the database. Use OS disk encryption: BitLocker (Wi
 Secrets are never stored: files that look like credentials are skipped before reading, and files whose contents look like a secret are skipped without storing any part of them. Git remote URLs are stored without user names, passwords or tokens.
 
 All of this is personal data and is included in exports. Unregistering a project keeps its scans and evidence; `careerpilot delete` removes everything.
+
+## What the database holds from v0.3
+
+- **Job postings** (`job_postings`): jobs you added: the source (pasted text, file, URL or AI host), the URL and when it was fetched, title, company, language, the cleaned text, its hash (the same text is stored once) and the requirement analysis. Archived jobs are kept.
+- **Documents** (`workspace_documents`): one per kind (resume or cover letter), purpose (master or tailored), language and job.
+- **Versions** (`document_versions`): every version's full content (each sentence with the facts it cites), its content hash, a snapshot of the cited facts' hashes (so later profile changes are noticed), the change summary, the checks at creation, its status and the approved hash. The database refuses changes to a stored version's content, and refuses `approved` without a matching approved hash.
+- **Version history** (`document_events`): created, approved, rejected, reopened and exported, with who did it (`user_cli` or `host`; only `created` may be done by a host) and, for exports, the format and file path. Append-only: the database refuses changes or deletions.
+
+Exported files in `documents/` are yours to move or delete; CareerPilot never sends them anywhere. They are included in `careerpilot export` bundles. Exports written elsewhere with `--output` are not tracked beyond the path in the history, and CareerPilot warns when you write one inside a Git working tree.
 
 ## Backup
 

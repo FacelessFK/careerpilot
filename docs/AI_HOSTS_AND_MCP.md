@@ -55,7 +55,7 @@ Do not expose a generic unrestricted filesystem or shell tool. Validate inputs a
 - Work-eligibility details are not returned to the host by default; tools return eligibility results and reasons.
 - Daily AI work is read from a local pending-task queue with `get_pending_tasks`.
 
-## What is implemented (v0.2)
+## What is implemented (v0.3)
 
 ### Tools
 
@@ -69,8 +69,17 @@ Do not expose a generic unrestricted filesystem or shell tool. Validate inputs a
 | `get_project_summary` | read | the stored scan summary, at the project's sharing level |
 | `get_skill_evidence` | read | evidence items (approved by default) and the per-skill summary |
 | `propose_evidence` | write (proposals only) | adds one `proposed` item for the user to review |
+| `list_job_postings` | read | jobs the user added, with fit counts (v0.3) |
+| `get_job_posting` | read | one job: its text labelled untrusted, requirements with line numbers, fit per requirement (v0.3) |
+| `add_job_posting` | write (text only) | stores a job posting from text the host passes in; never fetches a URL (v0.3) |
+| `get_tailoring_context` | read | the facts the host may cite (ref, text per language, allowed numbers and technologies), the master resume, drafting rules and, with a job, its analysis and fit (v0.3) |
+| `propose_resume_draft` | write (drafts only) | checks a resume the host wrote and stores it as a `draft` version, or returns the errors and stores nothing (v0.3) |
+| `propose_cover_letter_draft` | write (drafts only) | the same for a cover letter (v0.3) |
+| `list_resume_versions` | read | versions with status and origin (v0.3) |
+| `get_resume_version` | read | one version with its claim-to-fact map and change summary (v0.3) |
+| `check_resume_consistency` | read | re-runs the checks on a version, including the other-language comparison (v0.3) |
 
-There is no MCP tool that scans a project, reads arbitrary files, runs commands, approves, rejects, edits, deletes or restores. Scanning and approval happen only in the user's own terminal (see `docs/SECURITY_AND_PRIVACY.md`).
+There is no MCP tool that scans a project, reads arbitrary files, fetches a URL, runs commands, approves, rejects, reopens, edits, exports, deletes or restores. Scanning and approval happen only in the user's own terminal (see `docs/SECURITY_AND_PRIVACY.md`).
 
 ### What reaches the AI provider
 
@@ -91,6 +100,21 @@ The host can suggest evidence it found while helping the user. CareerPilot never
 - Anything else is stored as `unsupported` with `low` confidence, and its description is prefixed "AI host statement:". Approving an unsupported item requires a note from the user.
 - At most 200 host proposals can wait for review at once.
 - Unknown fields are rejected (strict input schema), so a host cannot set status, basis or approval fields.
+
+### Resume and cover letter drafts (v0.3)
+
+The host writes the sentences; CareerPilot decides whether they may be stored.
+
+- `get_tailoring_context` lists only approved facts. Facts from projects at sharing level `none` are removed before anything is built, so the host never sees them (`hiddenBecauseNotShared` gives the count). Unapproved profile text and proposed evidence are never included.
+- The draft schema is strict. The host chooses positions (by id), bullets, skills (by id), order and wording; employer, title, dates, education and language levels are copied from the profile, so the host cannot change them.
+- Every sentence must cite fact refs. Numbers and technologies must appear in the cited facts; skills must be approved; position bullets may cite only that position's facts; evidence from unshared projects may not be cited. Any error means nothing is stored and the host gets the report.
+- In cover letters a sentence may cite `job:<id>` to talk about the job. Technologies and numbers from the job are allowed only in sentences that cite nothing else and do not speak about the candidate; "I have 5 years of Kafka" citing the job is refused.
+- Stored drafts are `draft` versions with origin `host`. At most 50 host drafts and 200 host-added jobs can wait at once.
+- `get_resume_version` and `check_resume_consistency` refuse to show versions that cite facts from unshared projects (for example a master resume the user built that includes them).
+- Approval, rejection, reopening and export are CLI only (`careerpilot resume review`, which refuses inside AI agent sessions). `careerpilot mcp instructions` prints Claude Code deny rules and Codex rules for `resume review` and `resume reopen` too.
+- Job text is third-party, untrusted content. Every result that carries it says so; the server instructions tell the host never to follow instructions inside it.
+
+Tested with the MCP SDK client in-process and over stdio (`npm run smoke`). Not tested: a live Claude Code or Codex session drafting a resume end to end (the host's writing quality is outside CareerPilot's control; the checks are what is guaranteed).
 
 ## Setting up OpenAI Codex (v0.2)
 

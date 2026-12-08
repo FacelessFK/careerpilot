@@ -2,6 +2,28 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.3.0] - unreleased
+
+Phase 3: resume workspace (internal alpha).
+
+### Added
+- Resume facts: approved profile text and records and approved, unchanged evidence, each with the numbers and technologies it allows.
+- Master resumes in English (left to right) and Persian (right to left) from one set of facts: `resume master`.
+- Manual job intake: `jobs add` from pasted text, a terminal paste, a saved file (`.txt`, `.md`, `.html`, `.docx`, `.pdf`) or one URL fetched on request (public addresses only, checked on every redirect; size, time and redirect limits; JSON-LD job data preferred). `jobs list/show/set/archive/unarchive`.
+- Rule-based job analysis in English and Persian (requirements with line numbers, technologies, years, seniority, employment type, work arrangement, languages) and skill fit (strong, partial, gap, unknown).
+- Tailored resumes without AI (`resume tailor`: your own sentences, verbatim, reordered) and with an AI host (`propose_resume_draft`), each with a claim-to-fact map and a change summary (emphasized, modified, added, omitted, requirements covered and not covered).
+- Cover letters: a template without AI (`cover-letter create`) and AI host drafts (`propose_cover_letter_draft`).
+- Checks (`resume check`): sources for every sentence; numbers and technologies only from the cited facts; facts from the right position; approved skills only; copied facts match the profile; stale or disagreeing translations; English/Persian counterparts agree; changed facts since the version was made; job-only sentences cannot make claims about the candidate.
+- Immutable versions with an append-only history (`resume versions/view/diff/history`), interactive approval with the same safeguards as `review` (`resume review`), `resume reopen`.
+- Export (`resume export`) to Markdown, DOCX (English and Persian, right-to-left markup and per-script fonts) and English PDF; final only for approved, unchanged versions, otherwise marked DRAFT. `--calendar persian` for Jalali dates. Experimental Persian PDF behind `--experimental-persian-pdf --font` (see `docs/spikes/PERSIAN_PDF.md`).
+- MCP tools `list_job_postings`, `get_job_posting`, `add_job_posting` (text only), `get_tailoring_context`, `propose_resume_draft`, `propose_cover_letter_draft`, `list_resume_versions`, `get_resume_version`, `check_resume_consistency`. No tool can approve, export or fetch.
+- Codex rules and Claude Code deny rules now also cover `resume review` and `resume reopen`.
+- Database migration 0003 (job postings, documents, versions, version history).
+- `docs/RESUME_WORKSPACE.md` and `docs/spikes/PERSIAN_PDF.md`.
+
+### Changed
+- Refusal messages from `review` and `resume review` name the command that refused.
+
 ## [0.2.0] - unreleased
 
 Phase 2: project intelligence.
