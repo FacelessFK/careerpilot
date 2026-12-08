@@ -8,3 +8,4 @@ export * from './render.js';
 export * from './service.js';
 export * from './signals.js';
 export * from './tailor.js';
+export * from './host.js';

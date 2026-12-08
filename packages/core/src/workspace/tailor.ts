@@ -55,7 +55,7 @@ function stableSortBy<T>(items: T[], score: (t: T) => number): T[] {
 /**
  * A tailored resume without AI: the master resume's own facts, verbatim, reordered by relevance
  * to the job; low-relevance bullets and skills beyond a limit are omitted. Nothing is reworded,
- * so nothing can be invented. An AI host can produce a reworded draft instead (save_resume_draft).
+ * so nothing can be invented. An AI host can produce a reworded draft instead (propose_resume_draft).
  */
 export function tailorResume(set: FactSet, locale: Locale, job: JobPosting): ResumeDocument {
   const master = buildMasterResume(set, locale);
@@ -89,7 +89,7 @@ const claimInput = z.strictObject({
   sources: z.array(z.string().min(1).max(120)).max(12),
 });
 
-/** The shape an AI host sends to save_resume_draft. Facts it cannot change are not accepted. */
+/** The shape an AI host sends to propose_resume_draft. Facts it cannot change are not accepted. */
 export const hostResumeDraftSchema = z.strictObject({
   headline: claimInput.nullable().optional(),
   summary: z.array(claimInput).max(6).optional(),
@@ -218,7 +218,7 @@ export function resumeFromHostDraft(
   });
 }
 
-/** Cover letter shape an AI host sends to save_cover_letter_draft. */
+/** Cover letter shape an AI host sends to propose_cover_letter_draft. */
 export const hostCoverLetterSchema = z.strictObject({
   greeting: z.string().trim().min(1).max(300),
   paragraphs: z
@@ -285,8 +285,8 @@ export function templateCoverLetter(
   const intro: Claim = {
     id: '',
     text: fa
-      ? `برای موقعیت ${title}${company ? ` در ${company}` : ''} درخواست می‌دهم.`
-      : `I am applying for the ${title} position${company ? ` at ${company}` : ''}.`,
+      ? `درخواست همکاری برای موقعیت ${title}${company ? ` در ${company}` : ''}.`
+      : `This is an application for the ${title} position${company ? ` at ${company}` : ''}.`,
     sources: [`job:${job.id}`],
   };
   const p1: Claim[] = [intro];
@@ -433,7 +433,7 @@ export function summarizeChanges(
   const omittedSkills = masterSkills.filter((s) => !tailoredSkills.includes(s));
   if (omittedSkills.length) {
     summary.omitted.push({
-      item: `Skills: ${omittedSkills.join(', ')}`,
+      item: `Skills: ${omittedSkills.map((id) => skillName(master, id)).join(', ')}`,
       reason: analysis ? 'not named in the job' : 'not included',
     });
   }
@@ -442,13 +442,17 @@ export function summarizeChanges(
     .filter((s, i) => (weights.get(s) ?? 0) > 0 && masterSkills.indexOf(s) > i);
   if (lead.length) {
     summary.emphasized.push({
-      item: `Skills listed first: ${lead.join(', ')}`,
+      item: `Skills moved up: ${lead.map((id) => skillName(tailored, id)).join(', ')}`,
       reason: 'named in the job',
     });
   }
   const addedSkills = tailoredSkills.filter((s) => !masterSkills.includes(s));
   if (addedSkills.length) {
-    summary.added.push({ claimId: '', text: `Skills: ${addedSkills.join(', ')}`, sources: [] });
+    summary.added.push({
+      claimId: '',
+      text: `Skills: ${addedSkills.map((id) => skillName(tailored, id)).join(', ')}`,
+      sources: [],
+    });
   }
   if (tailored.sectionOrder.join() !== master.sectionOrder.join()) {
     summary.emphasized.push({
@@ -474,4 +478,8 @@ export function summarizeChanges(
 
 function short(t: string): string {
   return t.length > 70 ? t.slice(0, 69) + '…' : t;
+}
+
+function skillName(doc: ResumeDocument, skillId: string): string {
+  return doc.skills.find((s) => s.skillId === skillId)?.name ?? skillId;
 }

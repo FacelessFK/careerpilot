@@ -204,6 +204,10 @@ function checkClaim(
   }
   const allowedNumbers = new Set<string>();
   const allowedTech = new Set<string>();
+  // Numbers and technologies that only the job posting backs. A sentence may say what the job
+  // asks for ("Your team uses Kafka"), but never present it as something about the candidate.
+  const jobNumbers = new Set<string>();
+  const jobTech = new Set<string>();
   const cited: ResumeFact[] = [];
   for (const ref of claim.sources) {
     if (ref.startsWith('job:')) {
@@ -211,8 +215,8 @@ function checkClaim(
         err('UNKNOWN_SOURCE', `"${ref}" is not a source this document may cite.`, [ref]);
         continue;
       }
-      extractNumbers(opts.job.text).forEach((n) => allowedNumbers.add(n));
-      technologyIds(opts.job.text, set.customSkills).forEach((t) => allowedTech.add(t));
+      extractNumbers(opts.job.text).forEach((n) => jobNumbers.add(n));
+      technologyIds(opts.job.text, set.customSkills).forEach((t) => jobTech.add(t));
       continue;
     }
     const fact = set.byRef.get(ref);
@@ -232,18 +236,41 @@ function checkClaim(
     fact.numbers.forEach((n) => allowedNumbers.add(n));
     fact.technologies.forEach((t) => allowedTech.add(t));
   }
-  if (!cited.length && !claim.sources.some((s) => s.startsWith('job:'))) return issues;
+  const citesJob = claim.sources.some((s) => s.startsWith('job:'));
+  if (!cited.length && !citesJob) return issues;
+  // Job details are allowed only in a sentence that cites nothing else and is not about "me".
+  const aboutJobOnly = citesJob && !cited.length && !speaksAboutSelf(claim.text);
+  if (citesJob && !cited.length && speaksAboutSelf(claim.text)) {
+    warn(
+      'JOB_SOURCE_ABOUT_YOU',
+      'This sentence speaks about you but cites only the job posting. Make sure it claims nothing about your experience or skills; cite a profile fact for that.',
+      claim.sources,
+    );
+  }
 
-  const badNumbers = numbers.filter((n) => !allowedNumbers.has(n));
+  const badNumbers = numbers.filter(
+    (n) => !allowedNumbers.has(n) && !(aboutJobOnly && jobNumbers.has(n)),
+  );
   if (badNumbers.length) {
     err(
       'NUMBER_NOT_IN_SOURCES',
-      `Contains ${badNumbers.join(', ')}, which the cited facts do not contain. Numbers and metrics must come from your profile.`,
+      jobOnly(badNumbers, jobNumbers)
+        ? `Contains ${badNumbers.join(', ')}, which only the job posting mentions. A sentence about you may only use numbers from your profile.`
+        : `Contains ${badNumbers.join(', ')}, which the cited facts do not contain. Numbers and metrics must come from your profile.`,
       claim.sources,
     );
   }
   for (const t of techs) {
     if (allowedTech.has(t.skillId)) continue;
+    if (aboutJobOnly && jobTech.has(t.skillId)) continue;
+    if (jobTech.has(t.skillId) && !t.ambiguous) {
+      err(
+        'TECHNOLOGY_NOT_IN_SOURCES',
+        `Names ${t.skillId}, which only the job posting mentions. It may appear in a sentence about the job, not in one about you.`,
+        claim.sources,
+      );
+      continue;
+    }
     (t.ambiguous ? warn : err)(
       'TECHNOLOGY_NOT_IN_SOURCES',
       `Names ${t.skillId}, which the cited facts do not mention.${t.ambiguous ? ' (This word is also an ordinary word; check it.)' : ''}`,
@@ -290,6 +317,18 @@ function checkClaim(
     );
   }
   return issues;
+}
+
+function jobOnly(values: string[], job: Set<string>): boolean {
+  return values.every((v) => job.has(v));
+}
+
+const SELF_EN = /\b(?:I|I'm|I've|I'd|I'll|my|me|mine|myself)\b/i;
+const SELF_FA = /(?:^|[\s،.])(?:من|اینجانب|بنده)(?=$|[\s،.])|م[.،!]?$/u;
+
+/** Whether a sentence talks about the writer ("I have...", "my...", "من..."). */
+export function speaksAboutSelf(text: string): boolean {
+  return SELF_EN.test(text) || SELF_FA.test(text.trim());
 }
 
 function sameValue(a: unknown, b: unknown): boolean {

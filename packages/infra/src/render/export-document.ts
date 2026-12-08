@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import {
   CareerPilotError,
@@ -107,15 +107,22 @@ export async function exportVersion(
       break;
   }
   let file: string;
-  if (request.output) {
+  const name = exportFileName(doc, version, job?.company ?? null, request.format, final);
+  const outputIsDir =
+    request.output !== undefined &&
+    (/[\\/]$/.test(request.output) ||
+      (existsSync(request.output) && statSync(request.output).isDirectory()));
+  if (request.output && !outputIsDir) {
     file = resolve(request.output);
     mkdirSync(dirname(file), { recursive: true });
   } else {
-    ensurePrivateDir(paths.documents);
-    file = join(
-      paths.documents,
-      exportFileName(doc, version, job?.company ?? null, request.format, final),
-    );
+    if (request.output) {
+      file = join(resolve(request.output), name);
+      mkdirSync(dirname(file), { recursive: true });
+    } else {
+      ensurePrivateDir(paths.documents);
+      file = join(paths.documents, name);
+    }
     if (existsSync(file)) {
       const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*$/, '');
       file = file.replace(/(\.\w+)$/, `-${stamp}$1`);

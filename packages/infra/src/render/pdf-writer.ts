@@ -1,5 +1,5 @@
 import PDFDocument from 'pdfkit';
-import bidiFactory from 'bidi-js';
+import bidiImport from 'bidi-js';
 import {
   CareerPilotError,
   documentBlocks,
@@ -177,7 +177,17 @@ function drawEnglishBlock(doc: PDFKit.PDFDocument, b: Block, left: number, width
 // ---- Persian (experimental) ------------------------------------------------------------------
 
 const ARABIC = /[؀-ۿ]/;
-let bidi: ReturnType<typeof bidiFactory> | null = null;
+interface BidiEngine {
+  getEmbeddingLevels(text: string, direction?: 'ltr' | 'rtl'): { levels: Uint8Array };
+}
+/**
+ * bidi-js is CommonJS and its typings declare an ES default export, so how the default import
+ * resolves depends on the module setting. Accept both shapes at runtime.
+ */
+const bidiModule = bidiImport as unknown as (() => BidiEngine) | { default: () => BidiEngine };
+const bidiFactory: () => BidiEngine =
+  typeof bidiModule === 'function' ? bidiModule : bidiModule.default;
+let bidi: BidiEngine | null = null;
 
 /**
  * Orders the runs of one line for display (Unicode Bidirectional Algorithm, rule L2) with an

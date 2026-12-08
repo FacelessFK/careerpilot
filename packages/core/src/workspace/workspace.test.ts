@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CareerPilotError } from '../errors.js';
 import { HUMAN, JOB_EN, JOB_FA, workspaceFixture } from '../test-support/workspace-fixture.js';
-import { checkProfileLanguages, compareCounterparts, validateDocument } from './checks.js';
+import {
+  checkProfileLanguages,
+  compareCounterparts,
+  speaksAboutSelf,
+  validateDocument,
+} from './checks.js';
 import { claimsOf, type ResumeDocument } from './document.js';
 import { buildFacts } from './facts.js';
 import { analyzeJob, candidateSkillStrengths, matchJob } from './jobs.js';
@@ -435,8 +440,9 @@ describe('workspace versions', () => {
     if (letter?.kind !== 'cover_letter') throw new Error('no letter');
     expect(letter.greeting).toBe('Dear PayCo hiring team,');
     expect(letter.paragraphs[0]?.[0]?.text).toBe(
-      'I am applying for the Senior Backend Engineer position at PayCo.',
+      'This is an application for the Senior Backend Engineer position at PayCo.',
     );
+    expect(r.report.warnings).toBe(0);
     const fa = f.workspace.coverLetter(job.id, 'fa');
     expect(fa.report.errors).toBe(0);
     const bad = f.workspace.saveHostCoverLetter(
@@ -452,6 +458,40 @@ describe('workspace versions', () => {
       null,
     );
     expect(codes(bad.report)).toContain('COURTESY_HAS_NUMBERS');
+  });
+
+  it('never lets the job posting back a claim about the candidate', () => {
+    const f = workspaceFixture();
+    const { job } = f.workspace.addJob({ text: JOB_EN, source: 'pasted_text', company: 'PayCo' });
+    const letter = (text: string, sources: string[]) =>
+      f.workspace.saveHostCoverLetter(
+        job.id,
+        'en',
+        { greeting: 'Hello,', paragraphs: [[{ text, sources }]], closing: 'Best' },
+        null,
+      ).report;
+    const jobRef = `job:${job.id}`;
+    // About the job: allowed, numbers and technologies included.
+    expect(letter('Your team runs Kafka for thousands of merchants.', [jobRef]).errors).toBe(0);
+    // About the candidate, backed only by the job: refused.
+    expect(codes(letter('I have 5 years of experience with Kafka.', [jobRef]))).toEqual(
+      expect.arrayContaining(['TECHNOLOGY_NOT_IN_SOURCES', 'NUMBER_NOT_IN_SOURCES']),
+    );
+    // Mixing a profile fact with the job does not unlock job technologies.
+    expect(
+      codes(
+        letter('Built order services with Kafka.', [
+          jobRef,
+          `experience:${f.ids.current}:description`,
+        ]),
+      ),
+    ).toContain('TECHNOLOGY_NOT_IN_SOURCES');
+    // A soft claim about yourself from the job only is flagged for review.
+    const soft = letter('I have strong communication skills.', [jobRef]);
+    expect(soft.errors).toBe(0);
+    expect(codes(soft)).toContain('JOB_SOURCE_ABOUT_YOU');
+    expect(speaksAboutSelf('من ۵ سال سابقه دارم.')).toBe(true);
+    expect(speaksAboutSelf('Your team builds payment APIs.')).toBe(false);
   });
 
   it('deduplicates jobs by text and caps pending AI drafts', () => {
