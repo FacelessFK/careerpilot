@@ -173,7 +173,8 @@ describe('AI host setup', () => {
   it('ships Codex rules that forbid approval and destructive commands', () => {
     expect(CODEX_RULES).toContain('pattern = ["careerpilot", ["review", "delete", "restore"]]');
     expect(CODEX_RULES).toContain('"npm", "run", "careerpilot", "--"');
-    expect(CODEX_RULES.match(/decision = "forbidden"/g)).toHaveLength(2);
+    expect(CODEX_RULES.match(/decision = "forbidden"/g)).toHaveLength(4);
+    expect(CODEX_RULES).toContain('pattern = ["careerpilot", "resume", ["review", "reopen"]]');
   });
 
   it('produces a valid .mcp.json entry', () => {
@@ -196,6 +197,7 @@ describe('AI host setup', () => {
   it('tells agents never to approve or delete', () => {
     expect(AGENT_INSTRUCTIONS).toMatch(/Never run `careerpilot review`/);
     expect(CLAUDE_DENY_RULES).toContain('Bash(careerpilot review:*)');
+    expect(CLAUDE_DENY_RULES).toContain('Bash(careerpilot resume review:*)');
   });
 });
 

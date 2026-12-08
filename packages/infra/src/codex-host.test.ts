@@ -89,6 +89,10 @@ describe.skipIf(!codexBin)('OpenAI Codex CLI (CAREERPILOT_TEST_CODEX)', () => {
     expect(check('careerpilot', 'delete', '--yes')).toBe('forbidden');
     expect(check('careerpilot', 'restore', 'backup.zip')).toBe('forbidden');
     expect(check('npm', 'run', 'careerpilot', '--', 'review')).toBe('forbidden');
+    expect(check('careerpilot', 'resume', 'review', 'abcd')).toBe('forbidden');
+    expect(check('careerpilot', 'resume', 'reopen', 'abcd')).toBe('forbidden');
+    expect(check('npm', 'run', 'careerpilot', '--', 'resume', 'review')).toBe('forbidden');
+    expect(check('careerpilot', 'resume', 'view', 'abcd')).toBeUndefined();
     expect(check('careerpilot', 'evidence', 'list')).toBeUndefined();
   });
 });
