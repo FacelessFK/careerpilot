@@ -60,7 +60,7 @@ The first public release (v0.4) must include:
 
 **Exit:** user can inspect and approve evidence extracted from selected repositories and an imported resume.
 
-## Phase 3 — resume workspace → v0.3 (internal alpha)
+## Phase 3 — resume workspace → v0.3 (internal alpha, awaiting acceptance)
 - [x] Bilingual master resume (English LTR, Persian RTL) from one set of facts. *`resume master`; facts are approved profile text and records plus approved, unchanged evidence.*
 - [x] Cross-language consistency checks. *Profile texts (`resume check`), cited facts (stale or disagreeing translations) and English/Persian counterpart versions (same positions, skills, education, languages; same numbers and technologies per fact group). Approval is blocked by any error.*
 - [x] Manual job intake (pasted text or URL). *Also saved files and a terminal paste. One URL fetched on request with public-address checks on every redirect; AI hosts can add text only. Rule-based requirement analysis in English and Persian.*
@@ -69,7 +69,7 @@ The first public release (v0.4) must include:
 - [x] Export: DOCX (English and Persian), Markdown, PDF (English); Persian PDF spike. *Persian PDF stays experimental and never final: text extraction order is wrong; see `docs/spikes/PERSIAN_PDF.md`.*
 - [x] Version history. *Immutable versions, append-only history, `resume diff`, `resume history`.*
 - [x] Interactive review and approval before any export is final. *`resume review`: TTY only, refuses inside AI agent shells, typed code, hash-bound, re-checked; unapproved or changed versions export as DRAFT.*
-- [ ] CI green on Windows, macOS and Linux for v0.3. *Not run yet: the branch has not been pushed. Locally on Linux, `npm run check` and `npm run smoke` pass on Node 24.15.0, 24.23.0 and 26.14.0 (271 tests), the better-sqlite3 tests and smoke pass (301 tests), and the Codex rules pass `codex execpolicy check` (Codex CLI 0.174.0), 2026-12-08.*
+- [x] CI green on Windows, macOS and Linux for v0.3. *All 15 jobs (9 matrix jobs, 3 better-sqlite3 jobs, 3 Codex configuration jobs) passed on commit e521e4b, 2026-12-09: https://github.com/FacelessFK/careerpilot/actions/runs/48292372627*
 
 Not in v0.3: work-location eligibility in job fit (Phase 4), meaning-level claim checks (the user's review remains the final check), a live Claude Code or Codex session drafting a resume end to end.
 
