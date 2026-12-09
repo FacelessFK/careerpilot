@@ -377,7 +377,8 @@ export function createMcpServer(openContext: ContextFactory): McpServer {
         return {
           items,
           hiddenBecauseNotShared: shared.length - items.length,
-          skills: ctx.evidence.skillSummary(),
+          // Only evidence the host may see counts, so skill names from unshared projects stay out.
+          skills: ctx.evidence.skillSummary((i) => sharedEvidence(i, projects) !== null),
           rule: 'Use only approved items as claims. Never present inferred, unsupported or proposed items as facts.',
           disclosure: DISCLOSURE,
         };
@@ -479,7 +480,7 @@ export function createMcpServer(openContext: ContextFactory): McpServer {
     ({ includeArchived }) =>
       withWorkspace((ctx) => ({
         jobs: ctx.workspace.listJobs(includeArchived ?? false).map((j) => {
-          const match = ctx.workspace.matchJob(j);
+          const match = ctx.workspace.matchJob(j, { hostOnly: true });
           return {
             id: j.id,
             title: j.title,
@@ -517,7 +518,7 @@ export function createMcpServer(openContext: ContextFactory): McpServer {
           ...jobSummary(j),
           untrustedText: j.text,
           analysis: j.analysis,
-          match: ctx.workspace.matchJob(j),
+          match: ctx.workspace.matchJob(j, { hostOnly: true }),
           warning: UNTRUSTED_JOB,
         };
       }),
@@ -555,7 +556,7 @@ export function createMcpServer(openContext: ContextFactory): McpServer {
           ...jobSummary(job),
           created,
           analysis: job.analysis,
-          match: ctx.workspace.matchJob(job),
+          match: ctx.workspace.matchJob(job, { hostOnly: true }),
           next: 'Call get_tailoring_context with this job id to draft a tailored resume.',
         };
       }),
@@ -597,7 +598,7 @@ export function createMcpServer(openContext: ContextFactory): McpServer {
                 ...jobSummary(j),
                 untrustedText: j.text,
                 analysis: j.analysis,
-                match: ctx.workspace.matchJob(j),
+                match: ctx.workspace.matchJob(j, { hostOnly: true }),
                 warning: UNTRUSTED_JOB,
               }
             : null,
@@ -735,7 +736,12 @@ export function createMcpServer(openContext: ContextFactory): McpServer {
           ...meta,
           shown: true,
           content: v.content,
-          changeSummary: v.changeSummary,
+          // Summaries of versions the user made can name omitted facts from unshared projects.
+          changeSummary: v.origin === 'host' ? v.changeSummary : null,
+          changeSummaryNote:
+            v.origin === 'host'
+              ? null
+              : 'The change summary of a version the user made is shown only in their terminal (careerpilot resume view).',
           checksAtCreation: v.checks,
           disclosure: DISCLOSURE,
         };
@@ -756,7 +762,10 @@ export function createMcpServer(openContext: ContextFactory): McpServer {
     ({ version }) =>
       withWorkspace((ctx) => {
         const v = findVersion(ctx, version);
-        if (hiddenFrom(v, ctx.workspace.facts()))
+        const set = ctx.workspace.facts();
+        // The report quotes the other-language version too, so both must be visible.
+        const counterpart = ctx.workspace.counterpart(v);
+        if (hiddenFrom(v, set) || (counterpart && hiddenFrom(counterpart, set)))
           return { id: v.id, shown: false, message: NOT_SHARED_VERSION };
         return { id: v.id, shown: true, status: v.status, report: ctx.workspace.check(v.id) };
       }),

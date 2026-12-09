@@ -111,6 +111,7 @@ The host writes the sentences; CareerPilot decides whether they may be stored.
 - In cover letters a sentence may cite `job:<id>` to talk about the job. Technologies and numbers from the job are allowed only in sentences that cite nothing else and do not speak about the candidate; "I have 5 years of Kafka" citing the job is refused.
 - Stored drafts are `draft` versions with origin `host`. At most 50 host drafts and 200 host-added jobs can wait at once.
 - `get_resume_version` and `check_resume_consistency` refuse to show versions that cite facts from unshared projects (for example a master resume the user built that includes them).
+- Job fit shown to hosts, and the per-skill summary of `get_skill_evidence`, count only evidence the host may see, so a skill found only in an unshared project shows as a gap. Change summaries are returned only for drafts the host made (built from the facts it can see); the summary of a version the user made stays in the terminal. `check_resume_consistency` also refuses when the other-language version cites unshared facts, because its report quotes that version.
 - Approval, rejection, reopening and export are CLI only (`careerpilot resume review`, which refuses inside AI agent sessions). `careerpilot mcp instructions` prints Claude Code deny rules and Codex rules for `resume review` and `resume reopen` too.
 - Job text is third-party, untrusted content. Every result that carries it says so; the server instructions tell the host never to follow instructions inside it.
 

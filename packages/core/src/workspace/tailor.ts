@@ -431,9 +431,17 @@ export function summarizeChanges(
   const tailoredSkills = tailored.skills.map((s) => s.skillId);
   const masterSkills = master.skills.map((s) => s.skillId);
   const omittedSkills = masterSkills.filter((s) => !tailoredSkills.includes(s));
-  if (omittedSkills.length) {
+  const named = omittedSkills.filter((id) => (weights.get(id) ?? 0) > 0);
+  const unnamed = omittedSkills.filter((id) => (weights.get(id) ?? 0) === 0);
+  if (named.length) {
     summary.omitted.push({
-      item: `Skills: ${omittedSkills.map((id) => skillName(master, id)).join(', ')}`,
+      item: `Skills: ${named.map((id) => skillName(master, id)).join(', ')}`,
+      reason: 'not included in this version, although the job names them',
+    });
+  }
+  if (unnamed.length) {
+    summary.omitted.push({
+      item: `Skills: ${unnamed.map((id) => skillName(master, id)).join(', ')}`,
       reason: analysis ? 'not named in the job' : 'not included',
     });
   }

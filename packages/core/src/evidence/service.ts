@@ -346,10 +346,14 @@ export class EvidenceService {
   }
 
   /** Per-skill summary. Confidence counts approved evidence only. */
-  skillSummary(): SkillEvidenceSummary[] {
+  /**
+   * Per-skill evidence strength. `include` limits which items count, for example to leave out
+   * items from projects the user has not shared with AI hosts.
+   */
+  skillSummary(include: (item: EvidenceItem) => boolean = () => true): SkillEvidenceSummary[] {
     const bySkill = new Map<string, EvidenceItem[]>();
     for (const item of this.store.items.list({ kind: 'skill' })) {
-      if (!item.skillId) continue;
+      if (!item.skillId || !include(item)) continue;
       const list = bySkill.get(item.skillId) ?? [];
       list.push(item);
       bySkill.set(item.skillId, list);

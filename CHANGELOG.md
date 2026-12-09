@@ -22,6 +22,7 @@ Phase 3: resume workspace (internal alpha).
 - `docs/RESUME_WORKSPACE.md` and `docs/spikes/PERSIAN_PDF.md`.
 
 ### Changed
+- `get_skill_evidence` no longer counts evidence from projects not shared with AI hosts in its per-skill summary, so skill names found only in unshared projects stay private.
 - Refusal messages from `review` and `resume review` name the command that refused.
 
 ## [0.2.0] - unreleased

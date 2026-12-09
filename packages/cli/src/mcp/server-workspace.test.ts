@@ -318,6 +318,62 @@ describe('MCP resume workspace', () => {
     expect(check.data).toMatchObject({ shown: false });
   });
 
+  it('nothing derived from unshared projects reaches the host: fit, skill summary, change summaries', async () => {
+    const id = await addJob();
+    // Kafka is "verified" only through the unshared project, so the host sees it as a gap.
+    const job = await call('get_job_posting', { job: id });
+    const kafka = (
+      job.data['match'] as { technologies: { skillId: string; strength: string }[] }
+    ).technologies.find((t) => t.skillId === 'kafka');
+    expect(kafka?.strength).toBe('none');
+    const evidence = await call('get_skill_evidence', { status: 'all' });
+    const skills = (evidence.data['skills'] as { skillId: string }[]).map((s) => s.skillId);
+    expect(skills).toContain('docker');
+    expect(skills).not.toContain('kafka');
+    for (const tool of ['list_job_postings', 'get_tailoring_context']) {
+      const r = await call(tool, tool === 'get_tailoring_context' ? { locale: 'en', job: id } : {});
+      expect(r.text, tool).not.toMatch(/kafka.{0,40}(verified|supported|strong)/i);
+    }
+
+    // The user's own tailored version (CLI) leaves Kafka out of its content but its change
+    // summary could name it, so the host gets the content without that summary.
+    const ctx = openCareerPilot({ dataDir });
+    let userVersion: string;
+    try {
+      const r = ctx.workspace.tailor(id, 'en');
+      userVersion = r.version!.id;
+    } finally {
+      ctx.close();
+    }
+    const v = await call('get_resume_version', { version: userVersion });
+    if (v.data['shown'] === true) {
+      expect(v.data['changeSummary']).toBeNull();
+      expect(v.text).not.toMatch(/secret-tool/);
+    }
+    // A host draft's own summary is built from what the host can see.
+    const draft = await call('propose_resume_draft', {
+      locale: 'en',
+      job: id,
+      draft: {
+        experience: [
+          {
+            experienceId: ids.current,
+            bullets: [
+              bullet('Cut API response time by 40% with Redis caching.', `achievement:${ids.fast}`),
+            ],
+          },
+        ],
+        skills: ['redis'],
+      },
+    });
+    expect(draft.data).toMatchObject({ saved: true });
+    const hostView = await call('get_resume_version', { version: draft.data['versionId'] });
+    expect(hostView.data['changeSummary']).not.toBeNull();
+    const summary = hostView.data['changeSummary'] as { omitted: unknown[]; emphasized: unknown[] };
+    // Job requirements may name Kafka (that is the job's text); the summary's own items may not.
+    expect(JSON.stringify([summary.omitted, summary.emphasized])).not.toMatch(/kafka|secret-tool/i);
+  });
+
   it('read tools do not change stored data', async () => {
     const id = await addJob();
     const before = fingerprint();

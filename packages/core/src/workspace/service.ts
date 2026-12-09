@@ -1,5 +1,5 @@
 import { CareerPilotError } from '../errors.js';
-import type { ApprovalCheck } from '../evidence/model.js';
+import type { ApprovalCheck, EvidenceItem } from '../evidence/model.js';
 import { canonicalJson, type EvidenceService } from '../evidence/service.js';
 import { otherLocales, type Locale } from '../i18n.js';
 import type { Timestamps } from '../model.js';
@@ -15,6 +15,7 @@ import {
   type CheckReport,
 } from './checks.js';
 import { compareDocumentVersions, type VersionComparison } from './diff.js';
+import { hostFactSet } from './host.js';
 import { referencedFacts, type WorkspaceContent } from './document.js';
 import { buildFacts, changedFacts, factSnapshot, type FactSet } from './facts.js';
 import {
@@ -277,9 +278,19 @@ export class WorkspaceService {
     });
   }
 
-  matchJob(job: JobPosting): JobMatch {
+  /**
+   * Skill fit for a job. With `hostOnly`, evidence from projects the user has not shared with AI
+   * hosts does not count, so a result given to a host reveals nothing about those projects.
+   */
+  matchJob(job: JobPosting, opts: { hostOnly?: boolean } = {}): JobMatch {
+    const shared = new Set(
+      this.profile
+        .listProjectFolders()
+        .filter((p) => p.aiSharing !== 'none')
+        .map((p) => p.id),
+    );
     const strengths = candidateSkillStrengths(
-      this.evidence.skillSummary(),
+      this.evidence.skillSummary((item) => !opts.hostOnly || evidenceVisibleToHost(item, shared)),
       this.profile.listSkills().map((s) => s.skillId),
     );
     return matchJob(job.analysis, strengths);
@@ -366,12 +377,15 @@ export class WorkspaceService {
     const job = jobId ? this.getJob(jobId) : null;
     const set = this.facts();
     const doc = resumeFromHostDraft(draft, set, locale);
-    const master = buildMasterResume(set, locale);
+    // Compared with the master the host can see, so the summary names nothing from unshared
+    // projects (a host reads it back with get_resume_version).
+    const visible = hostFactSet(set);
+    const master = buildMasterResume(visible, locale);
     const summary = master
       ? summarizeChanges(
           master,
           doc,
-          set,
+          visible,
           job?.analysis ?? null,
           notes?.trim().slice(0, 2000) || null,
         )
@@ -666,4 +680,14 @@ export class WorkspaceService {
       details,
     });
   }
+}
+
+/**
+ * Whether an evidence item may be shown to AI hosts: items from project files or git metadata
+ * only when their project is shared (sharing level other than `none`).
+ */
+export function evidenceVisibleToHost(item: EvidenceItem, sharedProjectIds: Set<string>): boolean {
+  const fromProject = item.source.type === 'project_file' || item.source.type === 'git_metadata';
+  if (!fromProject) return true;
+  return item.source.projectId !== null && sharedProjectIds.has(item.source.projectId);
 }
